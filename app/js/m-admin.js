@@ -138,7 +138,9 @@
       if (tab === 'data') return top + `<div class="grid2"><div class="card"><h3><i class="fa-solid fa-download"></i> Backup</h3><p>Download everything as one file. Keep backups safe — they contain personal data.</p>
           <label class="chk"><input type="checkbox" id="bkDocs" checked> Include uploaded documents</label><div class="card-acts"><button class="btn primary" data-act="exportAll"><i class="fa-solid fa-file-export"></i> Download backup</button></div>
           <h3><i class="fa-solid fa-upload"></i> Restore</h3><p>Load a backup file. Records with the same ID are updated; others are added.</p><input type="file" id="bkFile" accept=".json,application/json"><div class="card-acts">${R.W('<button class="btn" data-act="importAll"><i class="fa-solid fa-file-import"></i> Restore backup</button>')}</div></div>
-        <div class="card"><h3><i class="fa-solid fa-flask"></i> Sample data</h3><p>Three sample clubs to explore every feature.</p><div class="card-acts">${R.W('<button class="btn" data-act="loadDemo">Load sample data</button>')}${R.D('<button class="btn danger" data-act="delSample">Remove sample data</button>')}</div>
+        <div class="card"><h3><i class="fa-solid fa-flask"></i> TEST clubs (practice data)</h3>
+          ${(() => { const t = testSet(); return t.clubs.length ? `<p><b>${t.clubs.length} TEST club(s)</b> with <b>${t.total}</b> linked records and <b>${t.docs}</b> test file(s):</p><ul class="small">${t.clubs.map(c => `<li>${E(c.name)}</li>`).join('')}</ul>` : '<p>Create three clearly marked TEST clubs that exercise every feature. Every test record carries a hidden <code>sample</code> tag, so removing them never touches live data.</p>'; })()}
+          <div class="card-acts">${R.can('clubs') ? '<button class="btn" data-act="loadDemo"><i class="fa-solid fa-flask"></i> Create TEST clubs</button>' : ''}${R.can('clubs') && R.can('delete') ? '<button class="btn danger" data-act="delSample"><i class="fa-solid fa-broom"></i> Remove all TEST data</button>' : ''}</div>
           ${R.mode === 'local' ? `<h3><i class="fa-solid fa-triangle-exclamation"></i> Danger zone</h3><p>Erase everything stored on this device.</p><button class="btn danger" data-act="resetAll">Erase all local data</button>` : ''}
           <h3><i class="fa-solid fa-chart-simple"></i> What’s stored</h3>${R.table({ rows: R.COLS.map(c => ({ c, n: R.state[c].length })).filter(x => x.n), cols: [{ label: 'Records', f: x => E(x.c) }, { label: 'Count', num: 1, f: x => x.n }] })}</div></div>`;
       if (tab === 'about') return top + `<div class="card"><div class="w-hero"><div class="w-logo">${R.wheel('#F7A81B', '#17458F')}</div><div><h2>Rotary Club Manager</h2><p>Part of <b>Everything Rotary</b> · Authored by <b>Brian Odoch Emmanuel</b>.</p><p class="muted">An independent tool to help Rotary clubs and districts run day-to-day operations. It is not an official product of Rotary International and does not replace My Rotary, Rotary Club Central or the Grant Center — use it alongside them.</p><p><a href="../index.html"><i class="fa-solid fa-arrow-left"></i> Back to the Everything Rotary learning guide</a></p></div></div></div>`;
@@ -182,10 +184,22 @@
       R.log('Restored backup', n + ' records'); R.toast(`Restored ${n} records`); R.start(R.mode === 'cloud');
     }, 'Restore');
   };
-  R.act.delSample = () => R.confirm('Remove the three sample clubs and everything linked to them?', () => {
-    const ids = new Set(R.state.clubs.filter(c => c.sample).map(c => c.id));
-    R.COLS.forEach(c => R.all(c).filter(x => ids.has(x.clubId) || (c === 'clubs' && ids.has(x.id))).forEach(x => R.remove(c, x.id, { noAudit: true })));
-    R.prefs.activeClubId = (R.state.clubs[0] || {}).id || null; R.savePrefs(); R.log('Removed sample data', ''); R.toast('Sample data removed'); R.render();
-  }, 'Remove');
+  /* TEST data = records tagged sample:true, or anything inside a TEST club. Live records are never tagged. */
+  function testSet() {
+    const ids = new Set(R.state.clubs.filter(c => c.sample).map(c => c.id)), list = [];
+    R.COLS.filter(c => c !== 'districts').forEach(c => R.all(c).forEach(x => { if (x.sample || ids.has(x.clubId) || (c === 'clubs' && ids.has(x.id))) list.push([c, x]); }));
+    return { clubs: R.state.clubs.filter(c => c.sample), list, total: list.length, docs: list.filter(([c]) => c === 'docs').length, ids };
+  }
+  R.act.delSample = () => {
+    const t = testSet(); if (!t.total) return R.toast('There is no TEST data to remove');
+    const live = R.state.clubs.length - t.clubs.length;
+    R.confirm(`Remove <b>${t.clubs.length} TEST club(s)</b> and <b>${t.total} test records</b> (including ${t.docs} test file(s))?<br><br><i class="fa-solid fa-shield-halved"></i> Your <b>${live} live club(s)</b> and their data are not affected.`, async () => {
+      for (const [c, x] of t.list) if (c === 'docs') await R.fileDel(x);
+      // children first, clubs last
+      t.list.sort((a, b) => (a[0] === 'clubs') - (b[0] === 'clubs')).forEach(([c, x]) => R.remove(c, x.id, { noAudit: true }));
+      if (!R.get('clubs', R.prefs.activeClubId)) { R.prefs.activeClubId = (R.state.clubs[0] || {}).id || null; R.savePrefs(); }
+      R.log('Removed TEST data', `${t.clubs.length} clubs, ${t.total} records`); R.toast('All TEST data removed — live data untouched'); location.hash = R.state.clubs.length ? '#/dashboard' : '#/welcome'; R.render();
+    }, 'Remove TEST data');
+  };
   R.act.resetAll = () => R.confirm('Erase ALL clubs, members, money records and documents stored on this device? Download a backup first if unsure.', () => { localStorage.removeItem('rcm_state_v1'); indexedDB.deleteDatabase('rcm_files'); localStorage.removeItem('rcm_prefs_v1'); location.hash = ''; location.reload(); }, 'Erase everything');
 })();

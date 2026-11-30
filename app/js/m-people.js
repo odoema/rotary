@@ -42,7 +42,7 @@
       <div class="w-hero"><div class="w-logo">${R.wheel('#F7A81B', '#17458F')}</div><div><h1>Rotary Club Manager</h1>
       <p>One place to run your club and district: <b>members, leadership, year planner, attendance, dues &amp; accounting, Foundation giving, projects, documents and reports</b>. Built for Districts 9213 &amp; 9214 in Uganda — and ready for Rotary clubs anywhere.</p></div></div>
       <div class="grid3">
-        <div class="card"><h3><i class="fa-solid fa-flask"></i> Explore with sample data</h3><p>Loads 3 sample clubs (2 Rotary, 1 Rotaract) with members, meetings, dues, projects and Foundation giving so you can try everything.</p>${R.W('<button class="btn primary" data-act="loadDemo">Load sample data</button>')}</div>
+        <div class="card"><h3><i class="fa-solid fa-flask"></i> Practise with TEST clubs</h3><p>Creates 3 clearly marked TEST clubs (2 Rotary, 1 Rotaract) with members, meetings, dues, projects, giving and documents. They stay out of district totals and can be removed in one click.</p>${R.can('clubs') ? '<button class="btn primary" data-act="loadDemo">Create TEST clubs</button>' : ''}</div>
         <div class="card"><h3><i class="fa-solid fa-people-roof"></i> Register your real club</h3><p>Start fresh: register your club in District 9213, 9214 or any district, then add members.</p>${R.can('clubs') ? '<button class="btn gold" data-act="clubForm">Register a club</button>' : ''}</div>
         <div class="card"><h3><i class="fa-solid fa-cloud"></i> Share with your club &amp; district</h3><p>${R.mode === 'cloud' ? 'You are connected to the cloud: everyone with access sees the same live data.' : 'Right now data is saved on this device. Connect a free Supabase database to give officers their own logins and live shared data.'}</p><a class="btn" href="#/settings/cloud">Cloud setup</a></div>
       </div>
@@ -58,7 +58,10 @@
         ['chart-pie', 'Reports', 'Monthly report to the AG/district, financial statements, dues status, giving and district roll-ups.']].map(([i, t, d]) => `<div class="feat"><i class="fa-solid fa-${i}"></i><div><b>${t}</b><p>${d}</p></div></div>`).join('')}
       </div></div></div>`
   };
-  R.act.loadDemo = () => { R.seedDemo(); R.toast('Sample data loaded'); location.hash = '#/dashboard'; R.render(); };
+  R.act.loadDemo = () => {
+    if (R.state.clubs.some(c => c.sample)) return R.toast('TEST clubs already exist. Remove them first (Settings → Backup & data) to recreate.', 'err');
+    R.seedDemo(); R.toast('TEST clubs created — explore freely'); location.hash = '#/dashboard'; R.render();
+  };
 
   /* ========== DASHBOARD ========== */
   R.modules.dashboard = {
@@ -148,7 +151,7 @@
       return `${R.head('Clubs', 'Every club you manage — Rotary, Rotaract, Interact, satellite clubs and Rotary Community Corps.', R.can('clubs') ? '<button class="btn primary" data-act="clubForm"><i class="fa-solid fa-plus"></i> Register club</button>' : '')}
       ${R.filterBox('#clubsT', 'Search clubs…')}
       ${R.table({ id: 'clubsT', rows, empty: 'No clubs registered yet.', cols: [
-        { label: 'Club', f: c => `<b>${E(c.name)}</b>${c.id === R.cid() ? ' ' + R.badge('current', 'gold') : ''}<br><small class="muted">${E(c.type)}${c.clubNumber ? ' · ID ' + E(c.clubNumber) : ''}</small>` },
+        { label: 'Club', f: c => `<b>${E(c.name)}</b>${c.id === R.cid() ? ' ' + R.badge('current', 'gold') : ''}${c.sample ? ' <span class="badge b-test">TEST</span>' : ''}<br><small class="muted">${E(c.type)}${c.clubNumber ? ' · ID ' + E(c.clubNumber) : ''}</small>` },
         { label: 'District', f: c => 'D' + E((R.get('districts', c.districtId) || {}).number || '—') + (c.area ? `<br><small class="muted">${E(c.area)}</small>` : '') },
         { label: 'Members', num: 1, f: c => R.activeMembers(c.id).length },
         { label: 'Meets', f: c => `${E(c.meetingDay || '—')} ${E(c.meetingTime || '')}<br><small class="muted">${E(c.venue || '')}</small>` },
@@ -167,7 +170,7 @@
       const y = R.year();
       return `${R.head('Districts', 'District roll-up of every club you can see. Pre-loaded with Uganda’s Districts 9213 and 9214 — add any district in the world.', R.can('super') ? '<button class="btn primary" data-act="distForm"><i class="fa-solid fa-plus"></i> Add district</button>' : '')}
       ${R.state.districts.map(d => {
-        const cs = R.state.clubs.filter(c => c.districtId === d.id);
+        const allCs = R.state.clubs.filter(c => c.districtId === d.id), cs = allCs.filter(c => !c.sample), testN = allCs.length - cs.length;
         const mem = R.sum(cs, c => R.activeMembers(c.id).length), give = R.sum(cs, c => R.trfGiving(c.id, y));
         const billed = R.sum(R.all('invoices').filter(i => cs.some(c => c.id === i.clubId) && i.year === y), i => i.amount);
         const paid = R.sum(R.all('transactions').filter(t => cs.some(c => c.id === t.clubId) && t.categoryId === 'cat4100' && R.inRY(t.date, y)), t => t.amount);
@@ -176,7 +179,8 @@
           <div>${R.can('super') || (R.can('admin') && R.roleRow && R.roleRow.district_id === d.id) ? `<button class="btn sm" data-act="distForm" data-id="${d.id}"><i class="fa-solid fa-pen"></i> Edit</button>` : ''} <a class="btn sm" href="#/leadership/district/${d.id}"><i class="fa-solid fa-sitemap"></i> District organogram</a> <a class="btn sm" href="#/reports/district/${d.id}"><i class="fa-solid fa-file-lines"></i> Consolidated report</a></div></div>
           <p class="muted">Governor ${y}: <b>${E(d.governor || '—')}</b>${d.notes ? ' · ' + E(d.notes) : ''}</p>
           <div class="kpis small">${R.kpi('people-roof', 'Clubs', cs.length)}${R.kpi('users', 'Active members', mem, '', 'cranberry')}${R.kpi('coins', 'Dues collected', R.pct(paid, billed) + '%', '', 'gold')}${R.kpi('hand-holding-heart', 'Foundation giving', R.usd(give), y, 'cardinal')}${R.kpi('diagram-project', 'Projects', proj.length, `${R.sum(proj, p => R.num(p.beneficiaries)).toLocaleString()} beneficiaries`, 'grass')}</div>
-          ${R.table({ rows: cs, empty: 'No clubs in this district yet.', cols: [{ label: 'Club', f: c => `<a href="#" data-act="useClub" data-id="${c.id}">${E(c.name)}</a>` }, { label: 'Area', k: 'area' }, { label: 'Type', k: 'type' },
+          ${testN ? `<p class="muted small"><i class="fa-solid fa-flask"></i> ${testN} TEST club(s) are listed below but left out of the totals above.</p>` : ''}
+          ${R.table({ rows: allCs, empty: 'No clubs in this district yet.', cols: [{ label: 'Club', f: c => `<a href="#" data-act="useClub" data-id="${c.id}">${E(c.name)}</a>${c.sample ? ' <span class="badge b-test">TEST</span>' : ''}` }, { label: 'Area', k: 'area' }, { label: 'Type', k: 'type' },
             { label: 'Members', num: 1, f: c => R.activeMembers(c.id).length }, { label: 'Attendance', num: 1, f: c => R.clubAttendance(c.id, y) + '%' }, { label: 'Giving (USD)', num: 1, f: c => R.usd(R.trfGiving(c.id, y)) }, { label: 'Projects', num: 1, f: c => R.all('projects').filter(p => p.clubId === c.id).length }] })}</div>`;
       }).join('')}`;
     }

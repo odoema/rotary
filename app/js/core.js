@@ -82,13 +82,14 @@
   R.upsert = (c, o, opt = {}) => {
     o.id = o.id || R.uid(); o.updatedAt = new Date().toISOString();
     if (R.user) o.updatedBy = R.user.email;
+    if (R._tagTest && c !== 'districts' && c !== 'categories' && c !== 'audit') o.sample = true;
     const a = R.state[c], i = a.findIndex(x => x.id === o.id);
     if (i > -1) a[i] = o; else { o.createdAt = o.createdAt || o.updatedAt; a.push(o); }
     queue({ op: 'up', c, o });
     if (!opt.noAudit && c !== 'audit') R.log((i > -1 ? 'Updated ' : 'Added ') + c.replace(/s$/, ''), o.title || o.name || o.firstName && (o.firstName + ' ' + (o.lastName || '')) || o.description || '', o.clubId);
     R.persist(); return o;
   };
-  R.bulk = (c, list) => { list.forEach(o => { o.id = o.id || R.uid(); o.createdAt = o.createdAt || new Date().toISOString(); R.state[c].push(o); queue({ op: 'up', c, o }); }); R.persist(); };
+  R.bulk = (c, list) => { list.forEach(o => { o.id = o.id || R.uid(); if (R._tagTest) o.sample = true; o.createdAt = o.createdAt || new Date().toISOString(); R.state[c].push(o); queue({ op: 'up', c, o }); }); R.persist(); };
   R.remove = (c, id, opt = {}) => {
     const o = R.get(c, id); if (!o) return;
     R.state[c] = R.state[c].filter(x => x.id !== id);
@@ -284,7 +285,10 @@
     if (m.admin && !R.can('admin')) { view.innerHTML = `<div class="empty big"><i class="fa-solid fa-lock"></i><h3>Admins only</h3></div>`; return; }
     document.querySelectorAll('.side a[data-mod]').forEach(a => a.classList.toggle('on', a.dataset.mod === (R.modules[r.mod] ? r.mod : 'dashboard')));
     R.renderTop();
-    try { view.innerHTML = (m.needsClub !== false && !R.club()) ? R.needClub() : m.render(r.a || undefined, r.b || undefined); }
+    try {
+      const testBanner = R.club() && R.club().sample && m.needsClub !== false ? `<div class="test-banner"><i class="fa-solid fa-flask"></i><div><b>TEST CLUB — practice data.</b> Everything in this club is for trying out features and can be removed in one click under <a href="#/settings/data">Settings → Backup &amp; data → Remove all TEST data</a>. It is excluded from district totals.</div></div>` : '';
+      view.innerHTML = (m.needsClub !== false && !R.club()) ? R.needClub() : testBanner + m.render(r.a || undefined, r.b || undefined);
+    }
     catch (e) { console.error(e); view.innerHTML = `<div class="empty big"><i class="fa-solid fa-bug"></i><h3>Something went wrong</h3><p>${R.esc(e.message)}</p></div>`; }
     if (m.mount) m.mount(view, r.a, r.b);
     document.title = (m.title || 'Club Manager') + ' · Rotary Club Manager';

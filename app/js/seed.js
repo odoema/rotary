@@ -164,13 +164,31 @@
   /* ---------- optional sample data so people can explore ---------- */
   R.seedDemo = () => {
     R.seedBase();
+    R._tagTest = true;
+    try { seedTest(); } finally { R._tagTest = false; }
+    seedTestDocs();
+  };
+  // a couple of generated documents so the document library has something to open
+  async function seedTestDocs() {
+    const c = R.state.clubs.find(x => x.sample && /Sandbox City/.test(x.name)); if (!c || !R.TEMPLATES) return;
+    const prev = R.prefs.activeClubId; R.prefs.activeClubId = c.id;
+    const list = [['agenda', 'Agendas', { date: R.today(), venue: c.venue }], ['handover', 'Letters & correspondence', {}], ['proposal', 'Membership forms', {}]];
+    for (const [k, cat, v] of list) {
+      const t = R.TEMPLATES[k], html = t.html(v);
+      const blob = new Blob([`<!DOCTYPE html><meta charset="utf-8"><title>${t.title}</title><body style="font-family:sans-serif;padding:30px"><h1>TEST – ${t.title}</h1>${html}</body>`], { type: 'text/html' });
+      const doc = { id: R.uid(), clubId: c.id, title: 'TEST – ' + t.title, fileName: 'TEST-' + k + '.html', mime: 'text/html', size: blob.size, category: cat, year: R.year(), access: 'All members', tags: 'test', sample: true };
+      try { await R.filePut(doc, blob); R.upsert('docs', doc, { noAudit: true }); } catch (e) { console.warn('test doc', e); }
+    }
+    R.prefs.activeClubId = prev; R.softRender();
+  }
+  function seedTest() {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
     const year = R.ry(), y0 = R.ryStart(year);
     const clubs = [
-      { name: 'Rotary Club of Demo City (Sample)', type: 'Rotary club', districtId: 'd9213', meetingDay: 'Tuesday', meetingTime: '18:30', venue: 'Demo Hotel, Kampala', frequency: 'weekly', duesAmount: 1200000, duesPeriod: 'semiannual', admissionFee: 200000, currency: 'UGX', charterDate: '1998-03-14', clubNumber: '00000-S1', area: 'Area 1' },
-      { name: 'Rotary Club of Lakeside (Sample)', type: 'Rotary club', districtId: 'd9214', meetingDay: 'Thursday', meetingTime: '18:00', venue: 'Lakeside Gardens, Entebbe', frequency: 'weekly', duesAmount: 900000, duesPeriod: 'annual', admissionFee: 150000, currency: 'UGX', charterDate: '2010-09-02', clubNumber: '00000-S2', area: 'Area 3' },
-      { name: 'Rotaract Club of Demo University (Sample)', type: 'Rotaract club', districtId: 'd9213', meetingDay: 'Saturday', meetingTime: '16:00', venue: 'Campus Hall', frequency: 'fortnightly', duesAmount: 100000, duesPeriod: 'annual', admissionFee: 20000, currency: 'UGX', charterDate: '2015-02-20', clubNumber: '00000-S3', area: 'Area 1' }
-    ].map(c => R.upsert('clubs', Object.assign(c, { email: '', phone: '', status: 'Active', sample: true }), { noAudit: true }));
+      { name: 'TEST – Rotary Club of Sandbox City', type: 'Rotary club', districtId: 'd9213', meetingDay: 'Tuesday', meetingTime: '18:30', venue: 'Sandbox Hotel, Kampala (test)', frequency: 'weekly', duesAmount: 1200000, duesPeriod: 'semiannual', admissionFee: 200000, currency: 'UGX', charterDate: '1998-03-14', clubNumber: 'TEST-001', area: 'Test Area' },
+      { name: 'TEST – Rotary Club of Sandbox Lakeside', type: 'Rotary club', districtId: 'd9214', meetingDay: 'Thursday', meetingTime: '18:00', venue: 'Sandbox Gardens, Entebbe (test)', frequency: 'weekly', duesAmount: 900000, duesPeriod: 'annual', admissionFee: 150000, currency: 'UGX', charterDate: '2010-09-02', clubNumber: 'TEST-002', area: 'Test Area' },
+      { name: 'TEST – Rotaract Club of Sandbox University', type: 'Rotaract club', districtId: 'd9213', meetingDay: 'Saturday', meetingTime: '16:00', venue: 'Sandbox Campus Hall (test)', frequency: 'fortnightly', duesAmount: 100000, duesPeriod: 'annual', admissionFee: 20000, currency: 'UGX', charterDate: '2015-02-20', clubNumber: 'TEST-003', area: 'Test Area' }
+    ].map(c => R.upsert('clubs', Object.assign(c, { email: 'test@example.com', phone: '', status: 'Active', sample: true, notes: 'Practice club — safe to delete.' }), { noAudit: true }));
     clubs[2].sponsorClubId = clubs[0].id;
     clubs.forEach(R.setupClub);
     const first = ['Sarah', 'John', 'Grace', 'Peter', 'Esther', 'David', 'Ruth', 'Moses', 'Brenda', 'Isaac', 'Juliet', 'Patrick', 'Agnes', 'Henry', 'Lydia', 'Robert', 'Doreen', 'Simon', 'Martha', 'Ivan', 'Joan', 'Daniel', 'Rebecca', 'Allan', 'Prossy', 'Kenneth', 'Faith', 'Paul', 'Winnie', 'Samuel'];
@@ -228,8 +246,35 @@
       // tasks
       R.bulk('tasks', [['Prepare DG visit club assembly', 'In progress'], ['Submit monthly report to AG', 'To do'], ['Follow up unpaid dues', 'To do'], ['Book venue for district conference', 'Done']].map(([t, s], i) => ({ clubId: club.id, title: t, status: s, assigneeId: act[i % act.length].id, due: R.addDays(R.today(), 3 + i * 4), priority: i === 2 ? 'High' : 'Normal' })));
       R.ensureCycle(year, { clubId: club.id });
+
+      /* ---- extra coverage so every screen has something to test ---- */
+      const past = d => d <= R.today() ? d : R.today();
+      const newbie = { clubId: club.id, firstName: 'Test', lastName: 'Newmember ' + (ci + 1), gender: 'Female', phone: '+256700000' + (100 + ci), email: `newmember${ci + 1}@example.com`, classification: 'Test – Software development', memberType: 'Active', status: 'Active', joinDate: past(`${y0}-09-15`), dob: `1995-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(Math.min(28, new Date().getDate() + 2)).padStart(2, '0')}`, proposerId: act[0].id, mentorId: act[1].id, skills: 'Websites, social media', notes: 'Joined this Rotary year (test).' };
+      R.upsert('members', newbie, { noAudit: true });
+      R.bulk('members', [
+        { clubId: club.id, firstName: 'Test', lastName: 'Proposed ' + (ci + 1), status: 'Proposed', memberType: 'Active', classification: 'Test – Insurance', phone: '+256700000' + (200 + ci), proposerId: act[2].id },
+        { clubId: club.id, firstName: 'Test', lastName: 'Resigned ' + (ci + 1), status: 'Resigned', memberType: 'Active', classification: 'Test – Retail', joinDate: `${y0 - 3}-02-01`, leftDate: past(`${y0}-10-01`), notes: 'Moved abroad (test).' }]);
+      const adm = R.upsert('invoices', { clubId: club.id, memberId: newbie.id, year, period: 'Other', date: newbie.joinDate, due: R.addDays(newbie.joinDate, 14), amount: club.admissionFee, description: 'Admission fee' }, { noAudit: true });
+      R.upsert('transactions', { clubId: club.id, date: newbie.joinDate, type: 'income', categoryId: 'cat4110', accountId: mob.id, amount: club.admissionFee, memberId: newbie.id, method: 'Airtel Money', ref: 'TEST-AM-' + ci, description: 'Admission fee – ' + newbie.firstName + ' ' + newbie.lastName, receiptNo: `${y0}-T${ci}01` }, { noAudit: true });
+      R.upsert('transactions', { clubId: club.id, date: past(`${y0}-10-05`), type: 'transfer', accountId: cash.id, toAccountId: bank.id, amount: 200000, method: 'Bank transfer', description: 'Bank the cash box (test transfer)' }, { noAudit: true });
+      if (pj[0]) R.upsert('transactions', { clubId: club.id, date: past(`${y0}-10-20`), type: 'income', categoryId: 'cat4400', accountId: bank.id, amount: Math.round(pj[0].budget * .3), projectId: pj[0].id, method: 'Bank transfer', description: 'Partner donation for ' + pj[0].name }, { noAudit: true });
+      const special = [['Board meeting', `${y0}-08-04`], ['Club assembly', `${y0}-09-08`], ['Fellowship', `${y0}-10-18`]].filter(([, d]) => d <= R.today());
+      R.bulk('meetings', special.map(([type, date]) => ({ clubId: club.id, date, type, topic: type === 'Club assembly' ? 'DG visit preparation' : type === 'Board meeting' ? 'Monthly board' : 'Family fun day', attendees: act.slice(0, Math.ceil(act.length * .7)).map(m => m.id), makeups: act.slice(-1).map(m => m.id), guests: [{ name: 'Test Guest ' + type.split(' ')[0], phone: '+256700999' + ci, invitedBy: act[0].firstName }], minutes: 'TEST minutes: reports received; decisions recorded; next steps agreed.' })));
+      R.bulk('contributions', [
+        { clubId: club.id, memberId: act[0].id, date: past(`${y0}-10-24`), fund: 'PolioPlus', amountUSD: 250, method: 'Direct online (rotary.org)', ref: 'TEST-TRF-1' },
+        { clubId: club.id, memberId: act[1].id, date: past(`${y0}-11-05`), fund: 'Endowment', amountUSD: 1000, method: 'Bequest / pledge', ref: 'TEST-TRF-2' },
+        { clubId: club.id, donorName: 'Test Corporate Sponsor Ltd', date: past(`${y0}-11-10`), fund: 'Annual Fund – SHARE', amountUSD: 500, method: 'Via club', ref: 'TEST-TRF-3' }]);
+      R.bulk('announcements', [
+        { clubId: club.id, date: R.addDays(R.today(), -2), title: 'TEST notice: dues for the year', body: 'This is a test notice. Members are reminded to clear dues via Mobile Money or bank.', pinned: true },
+        { clubId: club.id, date: R.addDays(R.today(), -5), title: 'TEST notice: project volunteers needed', body: 'Sign up with the Service Projects Director for the borehole hand-over.' }]);
+      R.bulk('events', [
+        { clubId: club.id, date: R.addDays(R.today(), 4), time: '09:00', title: 'TEST – Charity fun run', cat: 'fundraiser', location: 'Sandbox Grounds' },
+        { clubId: club.id, date: R.addDays(R.today(), 10), title: 'TEST – Borehole hand-over', cat: 'project', location: 'Sandbox Primary School' },
+        { clubId: club.id, date: R.addDays(R.today(), 16), endDate: R.addDays(R.today(), 17), title: 'TEST – Leadership retreat', cat: 'training' },
+        { clubId: club.id, date: R.addDays(R.today(), 1), time: '19:00', title: 'TEST – Members’ dinner', cat: 'fellowship' }]);
+      if (ci === 0) R.upsert('categories', { clubId: club.id, code: '4350', name: 'TEST – Golf day sponsorship', type: 'income' }, { noAudit: true });
     });
     R.prefs.activeClubId = clubs[0].id; R.savePrefs();
-    R.log('Loaded sample data', '3 sample clubs');
+    R.log('Created TEST clubs', '3 practice clubs', clubs[0].id);
   };
 })();
