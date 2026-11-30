@@ -125,6 +125,7 @@
           ${R.mode === 'cloud' ? `<p class="ok-line"><i class="fa-solid fa-circle-check"></i> Connected to <b>${E(cfg.url.replace(/^https?:\/\//, ''))}</b> as <b>${E(R.user ? R.user.email : '')}</b> (${E(R.ROLES[R.role])}).</p><p>${R.pending() ? R.pending() + ' change(s) waiting to save.' : 'Everything is saved.'}</p>
             <div class="card-acts"><button class="btn" data-act="signOut"><i class="fa-solid fa-right-from-bracket"></i> Sign out</button>${R.can('super') ? '<button class="btn" data-act="pushLocal"><i class="fa-solid fa-upload"></i> Copy this device’s local data to the cloud</button>' : ''}${cfg.fromFile ? '' : '<button class="btn danger" data-act="disconnect">Disconnect this device</button>'}</div>`
           : `<p><i class="fa-solid fa-laptop"></i> <b>Local mode.</b> Data is saved only in this browser on this device.</p>
+            ${(window.RCM_CONFIG || {}).supabaseUrl ? `<div class="note"><b>Your club’s shared cloud is set up.</b> This device was switched to offline mode. <button class="btn primary sm" data-act="useShared"><i class="fa-solid fa-cloud"></i> Use the shared cloud</button></div>` : ''}
             ${R.formHTML([{ k: 'url', label: 'Supabase Project URL', ph: 'https://xxxxxxxx.supabase.co', full: 1 }, { k: 'key', label: 'Supabase anon (public) key', ph: 'eyJhbGciOi… or sb_publishable_…', full: 1, help: 'Use the <b>anon / publishable</b> key only — never the service_role key.' }], { url: cfg.url, key: cfg.key })}
             <div class="card-acts"><button class="btn" data-act="testCloud"><i class="fa-solid fa-plug"></i> Test connection</button><button class="btn primary" data-act="connectCloud"><i class="fa-solid fa-cloud"></i> Connect &amp; sign in</button></div>`}</div>
         <div class="card"><h3>Set up your cloud in 10 minutes</h3><ol class="steps-list">
@@ -159,6 +160,7 @@
   };
   const atobSafe = k => { try { return atob(k.split('.')[1] || ''); } catch (e) { return ''; } };
   R.act.connectCloud = () => { const c = cfgFromForm(); if (!/^https:\/\/.+/.test(c.url) || c.key.length < 20) return R.toast('Enter the Project URL and anon key', 'err'); if (/service_role/.test(atobSafe(c.key))) return R.toast('Never use the service_role key here.', 'err'); R.saveCfg(c); location.hash = '#/dashboard'; location.reload(); };
+  R.act.useShared = () => { R.clearCfg(); location.hash = '#/dashboard'; location.reload(); };
   R.act.disconnect = () => R.confirm('Disconnect this device from the cloud and return to local mode? Cloud data stays safe online.', () => { R.saveCfg({ url: '', key: '', off: true }); location.reload(); }, 'Disconnect');
   R.act.pushLocal = () => {
     const local = R.loadLocal(); const n = R.sum(R.COLS, c => local[c].length);

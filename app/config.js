@@ -10,6 +10,6 @@
    key here.
    ========================================================= */
 window.RCM_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://tzfhxiaqneuuegyfzlex.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6Zmh4aWFxbmV1dWVneWZ6bGV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTEwNzYsImV4cCI6MjExMTU2NzA3Nn0.4Id_ADUD8pJAP67NjW9kj3sU3g9nYjED0X1RPd8QYb4'
 };
