@@ -115,6 +115,19 @@
   }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
+  /* ---------- side-by-side layout: picture next to its text, no floats ---------- */
+  document.querySelectorAll('figure.float-r, figure.float-l').forEach(fig => {
+    const left = fig.classList.contains('float-l');
+    const wrap = document.createElement('div'); wrap.className = 'media' + (left ? ' img-left' : '');
+    const text = document.createElement('div'); text.className = 'media-text';
+    let n = fig.nextSibling;
+    while (n && !(n.nodeType === 1 && n.matches('h2,h3,.clear,figure,.grid2,.grid3,.grid4,.tbl-wrap,.flips,.timeline,.steps'))) { const nx = n.nextSibling; text.append(n); n = nx; }
+    fig.before(wrap);
+    fig.classList.remove('float-r', 'float-l'); fig.style.width = '';
+    if (left) wrap.append(fig, text); else wrap.append(text, fig);
+  });
+  document.querySelectorAll('.content .clear').forEach(c => c.remove());
+
   /* ---------- images from Wikimedia Commons with branded fallback ---------- */
   function fallback(img) {
     const box = document.createElement('div');
@@ -279,22 +292,55 @@
   });
   const sb = document.getElementById('searchBtn'); if (sb) sb.onclick = openS;
 
-  /* ---------- Uganda flag: Windows can't draw flag emoji, so swap in a real image ---------- */
+  /* ---------- Professional icons: swap every emoji for a Font Awesome icon ----------
+     (the Uganda flag becomes a real flag image; the wheel becomes the Rotary wheel) */
   const UG = '\u{1F1FA}\u{1F1EC}';
   const FLAG_SRC = 'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Uganda.svg?width=120';
-  function flagify(root) {
+  const ICONS = {
+    '💛': 'hand-holding-heart', '✅': 'circle-check', '🏠': 'house', '🌍': 'earth-africa', '🎓': 'graduation-cap', '🤝': 'handshake',
+    '⚖': 'scale-balanced', '🧭': 'compass', '🔍': 'magnifying-glass', '🔎': 'magnifying-glass', '🧠': 'brain', '🎯': 'bullseye',
+    '👥': 'users', '🕊': 'dove', '🚀': 'rocket', '🙋': 'hand', '📚': 'book-open', '🌱': 'seedling', '🗓': 'calendar-days',
+    '🛠': 'screwdriver-wrench', '🏛': 'landmark', '🏆': 'trophy', '📍': 'location-dot', '🎉': 'star', '📜': 'scroll',
+    '🔄': 'arrows-rotate', '💧': 'droplet', '🩺': 'stethoscope', '✈': 'plane', '🏘': 'people-roof', '🎸': 'guitar', '🌐': 'globe',
+    '🎖': 'medal', '👑': 'crown', '🛡': 'shield-halved', '🩸': 'hand-holding-droplet', '🔁': 'rotate-right', '🤱': 'person-breastfeeding',
+    '🌳': 'tree', '💼': 'briefcase', '🏢': 'building', '🗳': 'check-to-slot', '📖': 'book', '✍': 'pen-nib', '💻': 'laptop',
+    '📈': 'chart-line', '💬': 'comments', '🌈': 'people-group', '👩‍💼': 'user-tie', '🧑‍💼': 'user-tie', '👂': 'ear-listen',
+    '🤲': 'hands-holding', '📸': 'camera', '❌': 'circle-xmark', '🤓': 'lightbulb', '💡': 'lightbulb', '🧑‍🤝‍🧑': 'people-arrows',
+    '📌': 'thumbtack', '💉': 'syringe', '🏃': 'person-running', '🗒': 'note-sticky', '🥇': 'medal', '🥈': 'medal', '🥉': 'medal',
+    '🏅': 'award', '🗺': 'map', '➕': 'plus', '📣': 'bullhorn', '🗂': 'folder-open', '💵': 'money-bill-wave', '🚫': 'ban', '🔔': 'bell',
+    '🧩': 'puzzle-piece', '⭐': 'star', '📒': 'book', '📗': 'book', '📕': 'book', '📘': 'book', '🌸': 'spa', '🏳': 'flag', '🎵': 'music',
+    '🗣': 'comment-dots', '👋': 'hand-sparkles', '😄': 'face-smile', '🟦': 'square', '🔵': 'circle', '🧵': 'scissors', '🪨': 'fire',
+    '⛏': 'helmet-safety', '❓': 'circle-question', '🧑‍⚖️': 'gavel', '👪': 'people-roof', '🛰': 'satellite', '🛂': 'passport',
+    '⏱': 'stopwatch', '☰': 'bars'
+  };
+  const MEDAL = { '🥇': '#D4A017', '🥈': '#9EA3A8', '🥉': '#B0753F' };
+  const keys = Object.keys(ICONS).concat([UG, '🛞']).sort((a, b) => b.length - a.length);
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const EMO = new RegExp('(' + keys.map(esc).join('|') + ')\\uFE0F?', 'gu');
+  function iconEl(e) {
+    if (e === UG) { const img = document.createElement('img'); img.className = 'flag'; img.alt = 'Uganda flag'; img.referrerPolicy = 'no-referrer'; img.src = FLAG_SRC; return img; }
+    if (e === '🛞') { const s = document.createElement('span'); s.className = 'ico-wheel'; s.innerHTML = wheel('currentColor', 'transparent'); return s; }
+    const i = document.createElement('i'); i.className = 'ico fa-solid fa-' + ICONS[e]; i.setAttribute('aria-hidden', 'true');
+    if (MEDAL[e]) i.style.color = MEDAL[e];
+    return i;
+  }
+  function iconify(root) {
+    if (!root) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const hits = []; while (w.nextNode()) if (w.currentNode.nodeValue.includes(UG)) hits.push(w.currentNode);
+    const hits = []; while (w.nextNode()) { EMO.lastIndex = 0; if (EMO.test(w.currentNode.nodeValue)) hits.push(w.currentNode); }
     hits.forEach(t => {
-      const frag = document.createDocumentFragment();
-      t.nodeValue.split(UG).forEach((part, i) => {
-        if (i) { const img = document.createElement('img'); img.className = 'flag'; img.alt = 'Uganda flag'; img.referrerPolicy = 'no-referrer'; img.src = FLAG_SRC; frag.append(img); }
-        if (part) frag.append(part);
-      });
+      if (t.parentNode && /^(SCRIPT|STYLE|TITLE|TEXTAREA|INPUT)$/.test(t.parentNode.nodeName)) return;
+      const frag = document.createDocumentFragment(); let last = 0; const s = t.nodeValue;
+      s.replace(EMO, (m, e, off) => { if (off > last) frag.append(s.slice(last, off)); frag.append(iconEl(e.replace(/️/g, ''))); last = off + m.length; return m; });
+      if (last < s.length) frag.append(s.slice(last));
       t.replaceWith(frag);
     });
   }
-  flagify(document.body);
-  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) flagify(n); else if (n.nodeType === 3 && n.nodeValue.includes(UG)) flagify(n.parentNode); }))).observe(document.body, { childList: true, subtree: true });
+  // normalise map keys without variation selectors so both spellings match
+  Object.keys(ICONS).forEach(k => { const n = k.replace(/️/g, ''); if (n !== k) { ICONS[n] = ICONS[k]; } });
+  iconify(document.body);
+  // layout changed after the browser jumped to #anchor — jump again so the section is in view
+  if (location.hash) { const tgt = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (tgt) requestAnimationFrame(() => tgt.scrollIntoView()); }
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) iconify(n); else if (n.nodeType === 3) iconify(n.parentNode); }))).observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll('[data-open-search]').forEach(b => b.onclick = openS);
 })();
