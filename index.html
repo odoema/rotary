@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rotary Club Manager · Everything Rotary</title>
 <meta name="description" content="Run your Rotary club and district: members, leadership, year planner, attendance, dues and accounting, Foundation giving, projects, documents and reports. Built for Districts 9213 & 9214, Uganda.">
 <meta name="author" content="Brian Odoch Emmanuel">
-<meta name="theme-color" content="#17458F">
+<meta name="theme-color" content="#0C2D63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Club Manager">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
@@ -43,6 +50,12 @@
   <div class="main">
     <header class="top">
       <button class="icon-btn menu" data-act="toggleSide" title="Menu"><i class="fa-solid fa-bars"></i></button>
+      <!-- phone app bar (shown on small screens only) -->
+      <div class="m-bar">
+        <a class="m-logo" id="mLogo" href="#/dashboard" aria-label="Home"></a>
+        <div class="m-title"><b id="mTitle">Dashboard</b><small id="mSub"></small></div>
+        <button class="m-club" data-act="pickClub" id="mClub" aria-label="Switch club"></button>
+      </div>
       <label class="top-sel"><i class="fa-solid fa-people-roof"></i><select id="clubSel" title="Current club"></select></label>
       <label class="top-sel"><i class="fa-solid fa-calendar"></i><select id="yearSel" title="Rotary year"></select></label>
       <span id="syncState" class="sync"></span>
@@ -52,6 +65,16 @@
   </div>
 </div>
 
+<!-- phone bottom navigation + floating action button -->
+<nav class="bnav" id="bnav" aria-label="Main">
+  <a href="#/dashboard" data-tab="dashboard"><span class="pill"><i class="fa-solid fa-house"></i></span><em>Home</em></a>
+  <a href="#/members" data-tab="members"><span class="pill"><i class="fa-solid fa-users"></i></span><em>Members</em></a>
+  <a href="#/meetings" data-tab="meetings"><span class="pill"><i class="fa-solid fa-clipboard-check"></i></span><em>Meetings</em></a>
+  <a href="#/finance" data-tab="finance"><span class="pill"><i class="fa-solid fa-coins"></i></span><em>Finance</em></a>
+  <button data-act="moreSheet" data-tab="more"><span class="pill"><i class="fa-solid fa-grip"></i></span><em>More</em></button>
+</nav>
+<button class="fab" id="fab" data-act="fab" aria-label="Add"><i class="fa-solid fa-plus"></i><span id="fabLabel"></span></button>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="js/core.js"></script>
@@ -60,8 +83,11 @@
 <script src="js/m-ops.js"></script>
 <script src="js/m-money.js"></script>
 <script src="js/m-admin.js"></script>
+<script src="js/mobile.js"></script>
 <script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   document.getElementById('sbLogo').innerHTML = RCM.wheel('#F7A81B', '#0C2D63');
+  document.getElementById('mLogo').innerHTML = RCM.wheel('#F7A81B', '#0C2D63');
   document.querySelector('.boot-wheel').innerHTML = RCM.wheel('#F7A81B', '#fff');
   RCM.boot().catch(e => { console.error(e); RCM.toast('Start-up problem: ' + e.message, 'err'); RCM.mode = 'local'; RCM.state = RCM.loadLocal(); RCM.start(); })
     .finally(() => document.getElementById('boot').remove());
