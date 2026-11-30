@@ -21,7 +21,7 @@ The Club Manager runs in two modes.
 4. **Connect.** Open the app, go to **Settings → Cloud & logins**, paste both values and click **Connect & sign in**.
 5. **Create your account.** The **first account becomes Super admin**.
 6. **Make it automatic (optional).** Put the same two values in `app/config.js` and publish (commit and push), so every device connects without typing them.
-7. **Sign-in links.** In Supabase, open **Authentication → URL Configuration** and set the **Site URL** to `https://odoema.github.io/rotary/app/`, so confirmation and sign-in emails return to the app.
+7. **Sign-in links.** In Supabase, open **Authentication → URL Configuration** and set the **Site URL** to `https://rotaryclubmanager.online/` and add `https://rotaryclubmanager.online/**` under **Redirect URLs**, so confirmation and sign-in emails return to the app.
 
 ## Give people access
 
