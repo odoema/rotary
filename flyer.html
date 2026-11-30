@@ -54,6 +54,8 @@
   .phone .screen{border-radius:4.2mm;overflow:hidden;aspect-ratio:9/19.2;background:#fff;position:relative}
   .phone .screen img{width:100%;display:block}
   .phone .notch{position:absolute;top:1.3mm;left:50%;transform:translateX(-50%);width:9mm;height:2.2mm;border-radius:2mm;background:#111318;z-index:2}
+  .mock-laptop{position:absolute;left:-5mm;top:-3mm;width:114mm;display:block}
+  .mock-phone{position:absolute;right:-4.7mm;top:20.3mm;width:38.4mm;display:block}
 
   .features{padding-top:27mm}
   .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:5mm}
@@ -181,8 +183,9 @@
       </ul>
     </div>
     <div class="devices">
-      <div class="laptop"><div class="lid"><div class="screen"><img src="img/shot-dashboard.png" alt="Club Manager dashboard on a laptop"></div></div><div class="base"></div></div>
-      <div class="phone"><div class="screen"><div class="notch"></div><img src="img/shot-phone.png" alt="Dues and billing on a phone"></div></div>
+      <!-- pre-rendered mockups (single images) so every PDF viewer, incl. Adobe Acrobat, shows the screens -->
+      <img class="mock-laptop" src="img/mock-laptop.png" alt="Club Manager dashboard on a laptop">
+      <img class="mock-phone" src="img/mock-phone.png" alt="Club Manager dues screen on a phone">
     </div>
   </section>
 
