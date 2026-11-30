@@ -1,6 +1,6 @@
 # Rotary Club Manager: setup guide
 
-Part of **Everything Rotary**. Authored by **Brian Odoch Emmanuel**.
+Part of **Everything Rotary**.
 
 The Club Manager runs in two modes.
 
@@ -49,3 +49,7 @@ On the device that has the local data: connect to the cloud, sign in as Super ad
 ## Free-tier limits (Supabase)
 
 The free plan includes a 500 MB database, 1 GB file storage and 50 MB per file. That is plenty for both Ugandan districts. Free projects pause after a week with no activity; open the app or the dashboard to wake them.
+
+---
+
+Authored by Brian Odoch Emmanuel · © brianodoch.com

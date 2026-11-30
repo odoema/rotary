@@ -1,6 +1,6 @@
 /* =========================================================
    EVERYTHING ROTARY — shared site script
-   Authored by Brian Odoch Emmanuel
+   © brianodoch.com
    Builds header, footer, table of contents, search, progress
    tracking, image loading from Wikimedia Commons, flip cards…
    ========================================================= */
@@ -79,11 +79,12 @@
     footer.innerHTML = `<div class="wrap"><div class="cols">
       <div><a class="brand" href="index.html" style="color:#fff">${wheel()}<span class="wm"><b style="color:#fff">Rotary</b><small>Everything Rotary</small></span></a>
         <p style="margin-top:16px">A fun, colourful learning guide to Rotary: its history, rules, mission, leadership, structure and philosophy — all in one place.</p>
-        <p class="byline">✍️ Authored by <b>${AUTHOR}</b></p></div>
+</div>
       <div><h4>Lessons 1–6</h4>${PAGES.slice(0, 6).map(p => `<a href="${p.file}">${p.emo} ${p.title}</a>`).join('')}</div>
       <div><h4>Lessons 7–12</h4>${PAGES.slice(6).map(p => `<a href="${p.file}">${p.emo} ${p.title}</a>`).join('')}</div>
     </div>
-    <div class="fine">© ${new Date().getFullYear()} Everything Rotary · Authored by ${AUTHOR}. An independent educational guide; it is not an official publication of Rotary International. Rotary, the Rotary wheel and related marks are trademarks of Rotary International. For official, binding texts always consult <a href="https://my.rotary.org/en/manuals-procedure" target="_blank" rel="noopener" style="display:inline">rotary.org</a>. Historic photographs courtesy of Wikimedia Commons contributors. Information current as of November 2026.</div></div>`;
+    <div class="credit-line">Authored by <b>${AUTHOR}</b> · © ${new Date().getFullYear()} <a href="https://brianodoch.com" target="_blank" rel="noopener">brianodoch.com</a></div>
+    <div class="fine">An independent educational guide; it is not an official publication of Rotary International. Rotary, the Rotary wheel and related marks are trademarks of Rotary International. For official, binding texts always consult <a href="https://my.rotary.org/en/manuals-procedure" target="_blank" rel="noopener" style="display:inline">rotary.org</a>. Historic photographs courtesy of Wikimedia Commons contributors. Information current as of November 2026.</div></div>`;
   }
 
   /* ---------- reading bar & back to top ---------- */

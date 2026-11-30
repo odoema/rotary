@@ -2,7 +2,7 @@
    • App files: network first (always the newest version when online), cached copy when offline
    • Fonts & icon libraries: cached after first use
    • Cloud data (Supabase) is NEVER cached here — it always goes straight to the network */
-const VERSION = 'rcm-shell-v2';
+const VERSION = 'rcm-shell-v3';
 const SHELL = ['./', 'index.html', 'app.css', 'config.js', 'manifest.webmanifest',
   'js/core.js', 'js/seed.js', 'js/m-people.js', 'js/m-ops.js', 'js/m-money.js', 'js/m-admin.js', 'js/mobile.js',
   'icons/icon-192.png', 'icons/icon-512.png'];

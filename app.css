@@ -439,3 +439,9 @@ html.standalone .top{padding-top:calc(6px + env(safe-area-inset-top,0px))}
   .test-banner{padding:9px 12px;gap:10px;font-size:.78rem;line-height:1.35}.test-banner>i{font-size:1.1rem}
 }
 @media (max-width:820px){table.rt td,table.rt td.first{max-width:none}}
+
+/* page footer with author credit */
+.app-foot{text-align:center;font-size:.8rem;color:var(--muted);padding:18px 16px 26px;border-top:1px solid var(--line);margin:0 26px}
+.app-foot b{color:var(--ink)}.app-foot a{color:var(--royal);font-weight:700}
+@media (max-width:820px){.view{padding-bottom:20px}.app-foot{margin:0 14px;padding-bottom:calc(var(--nav) + var(--safe-b) + 90px)}}
+@media print{.app-foot{display:none}}

@@ -45,7 +45,6 @@
       <a href="#/settings" data-mod="settings"><i class="fa-solid fa-gear"></i> Settings</a>
       <a href="guide/" class="back"><i class="fa-solid fa-graduation-cap"></i> Everything Rotary guide</a>
     </nav>
-    <div class="side-foot">Authored by <b>Brian Odoch Emmanuel</b></div>
   </aside>
   <div class="main">
     <header class="top">
@@ -62,6 +61,7 @@
       <div id="whoami" class="whoami"></div>
     </header>
     <main id="view" class="view"></main>
+    <footer class="app-foot">Authored by <b>Brian Odoch Emmanuel</b> · © <span id="cpYear"></span> <a href="https://brianodoch.com" target="_blank" rel="noopener">brianodoch.com</a></footer>
   </div>
 </div>
 
@@ -88,6 +88,7 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   document.getElementById('sbLogo').innerHTML = RCM.wheel('#F7A81B', '#0C2D63');
   document.getElementById('mLogo').innerHTML = RCM.wheel('#F7A81B', '#0C2D63');
+  document.getElementById('cpYear').textContent = new Date().getFullYear();
   document.querySelector('.boot-wheel').innerHTML = RCM.wheel('#F7A81B', '#fff');
   RCM.boot().catch(e => { console.error(e); RCM.toast('Start-up problem: ' + e.message, 'err'); RCM.mode = 'local'; RCM.state = RCM.loadLocal(); RCM.start(); })
     .finally(() => document.getElementById('boot').remove());

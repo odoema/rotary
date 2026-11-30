@@ -2,7 +2,7 @@
    ROTARY CLUB MANAGER — core engine
    Data store (local browser or Supabase cloud), sync queue,
    auth, permissions, router and a small UI kit.
-   Part of "Everything Rotary" · Authored by Brian Odoch Emmanuel
+   Part of "Everything Rotary" · © brianodoch.com
    ========================================================= */
 (function () {
   const R = window.RCM = { modules: {}, act: {}, state: null, mode: 'local', user: null, role: 'super_admin', roleRow: null, sb: null };

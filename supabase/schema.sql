@@ -1,6 +1,6 @@
 -- =====================================================================
 --  ROTARY CLUB MANAGER — Supabase database schema
---  Part of "Everything Rotary" · Authored by Brian Odoch Emmanuel
+--  Part of "Everything Rotary" · © brianodoch.com
 --
 --  HOW TO USE: Supabase dashboard → SQL Editor → New query → paste this
 --  whole file → Run. It is safe to run again (it updates in place).
