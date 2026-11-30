@@ -321,3 +321,7 @@ body.print-doc{background:#fff;padding:28px 36px;font-size:13px;max-width:900px;
 body.print-doc .tbl-wrap{box-shadow:none;border:1px solid var(--line)}body.print-doc .org-wrap{box-shadow:none}
 body.print-doc .on-acts,body.print-doc .no-print,body.print-doc .acts{display:none!important}
 @media print{body.print-doc{padding:0}.no-print{display:none!important}@page{margin:14mm}}
+
+/* demo + screenshot modes */
+.shot-mode .sync,.shot-mode .whoami{display:none}
+.shot-mode #toast{display:none}

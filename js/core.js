@@ -328,7 +328,7 @@
     document.querySelectorAll('.side a[data-mod]').forEach(a => a.classList.toggle('on', a.dataset.mod === (R.modules[r.mod] ? r.mod : 'dashboard')));
     R.renderTop();
     try {
-      const testBanner = R.club() && R.club().sample && m.needsClub !== false ? `<div class="test-banner"><i class="fa-solid fa-flask"></i><div><b>TEST CLUB — practice data.</b> Everything in this club is for trying out features and can be removed in one click under <a href="#/settings/data">Settings → Backup &amp; data → Remove all TEST data</a>. It is excluded from district totals.</div></div>` : '';
+      const testBanner = R.shot ? '' : R.demo ? `<div class="test-banner"><i class="fa-solid fa-play"></i><div><b>DEMO — explore freely.</b> Sample data in your browser only; nothing you do here is saved. <a href="./">Sign in to the real Club Manager →</a></div></div>` : R.club() && R.club().sample && m.needsClub !== false ?`<div class="test-banner"><i class="fa-solid fa-flask"></i><div><b>TEST CLUB — practice data.</b> Everything in this club is for trying out features and can be removed in one click under <a href="#/settings/data">Settings → Backup &amp; data → Remove all TEST data</a>. It is excluded from district totals.</div></div>` : '';
       view.innerHTML = (m.needsClub !== false && !R.club()) ? R.needClub() : testBanner + m.render(r.a || undefined, r.b || undefined);
     }
     catch (e) { console.error(e); view.innerHTML = `<div class="empty big"><i class="fa-solid fa-bug"></i><h3>Something went wrong</h3><p>${R.esc(e.message)}</p></div>`; }
@@ -394,6 +394,19 @@
 
   /* ---------------- boot ---------------- */
   R.boot = async () => {
+    // DEMO MODE (?demo): sample clubs in memory only — nothing is saved, the cloud is never contacted
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('demo')) {
+      R.demo = true; R.shot = qs.has('shot'); R.mode = 'local'; R.role = 'super_admin';
+      R.persist = () => { }; R.savePrefs = () => { };
+      R.prefs = Object.assign({}, R.prefs, { activeClubId: null, activeYear: R.ry(), lastBackup: new Date().toISOString() });
+      R.filePut = async () => { }; R.fileGet = async () => new Blob(['Demo document'], { type: 'text/plain' });
+      R.state = R.blank(); R.seedDemo();
+      // demo shows clean names (the TEST labels are only for practice data inside real accounts)
+      R.COLS.forEach(c => R.state[c].forEach(o => ['name', 'title', 'description', 'venue', 'location'].forEach(k => { if (typeof o[k] === 'string') o[k] = o[k].replace(/^TEST – /, '').replace(/\s*\(test\)$/i, ''); })));
+      document.body.classList.add('demo-mode'); if (R.shot) document.body.classList.add('shot-mode');
+      return R.start();
+    }
     const cfg = R.cfg();
     if (cfg.url && cfg.key && window.supabase) {
       R.mode = 'cloud';
@@ -441,6 +454,7 @@
       <div class="f-row full"><label>Password</label><input id="aPass" type="password" autocomplete="current-password"></div></div>
       <button class="btn primary block" data-act="authIn"><i class="fa-solid fa-right-to-bracket"></i> Sign in</button>
       <div class="auth-links"><a href="#" data-act="authUp">Create an account</a> · <a href="#" data-act="authMagic">Email me a sign-in link</a> · <a href="#" data-act="authReset">Forgot password</a></div>
+      <a class="btn block" href="?demo#/dashboard"><i class="fa-solid fa-play"></i> Try the demo — no account needed</a>
       <hr><a href="#" data-act="useLocal" class="muted small"><i class="fa-solid fa-laptop"></i> Use offline on this device instead</a></div>`;
   };
   R.showPending = () => {

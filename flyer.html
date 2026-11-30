@@ -3,224 +3,290 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rotary Club Manager · Flyer guide</title>
+<title>Rotary Club Manager · Flyer</title>
 <meta name="author" content="Brian Odoch Emmanuel">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Merriweather:wght@900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,700;0,900;1,700&display=swap">
 <style>
-  :root{--royal:#17458F;--royal-dk:#0C2D63;--gold:#F7A81B;--azure:#0067C8;--sky:#00A2E0;--cranberry:#D41367;--grass:#009739;--violet:#901F93;--orange:#FF7600;--turquoise:#00ADBB;--cardinal:#E02927;--ink:#1d2433;--muted:#5b6475}
+  :root{--navy:#0C2D63;--royal:#17458F;--gold:#F7A81B;--gold-dk:#C98300;--ink:#14213D;--body:#3B4659;--mute:#7A8597;--line:#E4E8EF;--paper:#FFFFFF;--mist:#F5F7FB}
   @page{size:A4;margin:0}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{margin:0;background:#e9edf4;font-family:'Open Sans',Arial,sans-serif;color:var(--ink);font-size:10.5pt;line-height:1.4}
-  .page{width:210mm;height:297mm;margin:10mm auto;background:#fff;position:relative;overflow:hidden;box-shadow:0 10px 40px rgba(12,45,99,.18);display:flex;flex-direction:column}
   html,body{margin:0;padding:0}
-  @media print{html,body{background:#fff;width:210mm}.page{margin:0!important;box-shadow:none;break-after:page;height:296.8mm}.page:last-child{break-after:auto}.screen-only{display:none!important}}
-  h1,h2,h3{margin:0;line-height:1.15}
+  body{background:#DCE2EC;font-family:'Open Sans',Arial,sans-serif;color:var(--body);font-size:9.5pt;line-height:1.45}
+  .page{width:210mm;height:297mm;margin:10mm auto;background:var(--paper);position:relative;overflow:hidden;box-shadow:0 20px 60px rgba(12,45,99,.25);display:flex;flex-direction:column}
+  @media print{body{background:#fff}.page{margin:0!important;box-shadow:none;height:296.8mm;break-after:page}.page:last-child{break-after:auto}.screen-only{display:none!important}}
+  h1,h2,h3,h4{margin:0;color:var(--ink);line-height:1.12}
+  .eyebrow{font-size:7pt;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold-dk)}
   .wheel svg{width:100%;height:100%;display:block}
+  .px{padding-left:16mm;padding-right:16mm}
 
-  /* ---------- FRONT ---------- */
-  .hero{background:radial-gradient(circle at 85% 15%,#2a63bf 0,var(--royal) 45%,var(--royal-dk) 100%);color:#fff;padding:10mm 14mm 13mm;position:relative}
-  .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12mm;background:#fff;clip-path:ellipse(70% 100% at 50% 100%)}
-  .hero .big-wheel{position:absolute;right:-22mm;top:-18mm;width:92mm;height:92mm;opacity:.13}
-  .brand{display:flex;align-items:center;gap:4mm}
-  .brand .wheel{width:15mm;height:15mm}
-  .brand b{display:block;font-size:20pt;font-weight:800;letter-spacing:-.5px}
-  .brand small{color:var(--gold);font-weight:800;letter-spacing:2.5px;font-size:7pt;text-transform:uppercase}
-  .kicker{display:inline-block;background:var(--gold);color:var(--royal-dk);font-weight:800;font-size:7.5pt;letter-spacing:1.5px;text-transform:uppercase;padding:1.2mm 3.5mm;border-radius:99px;margin:6mm 0 2.5mm}
-  .hero h1{font-family:'Merriweather',Georgia,serif;font-size:25pt;font-weight:900;max-width:150mm}
-  .hero h1 span{color:var(--gold)}
-  .hero p.lead{font-size:11pt;max-width:160mm;margin:3mm 0 0;opacity:.95}
-  .chips{display:flex;gap:2.5mm;flex-wrap:wrap;margin-top:4mm}
-  .chips span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:1.2mm 3.5mm;font-size:8.5pt;font-weight:700}
-  .chips i{color:var(--gold);margin-right:1.5mm}
+  /* ===== FRONT ===== */
+  .topbar{display:flex;justify-content:space-between;align-items:center;height:17mm;background:var(--navy);color:#fff;position:relative;z-index:3}
+  .logo{display:flex;align-items:center;gap:3mm}
+  .logo .wheel{width:9.5mm;height:9.5mm}
+  .logo b{font-size:13.5pt;font-weight:800;letter-spacing:-.2px;display:block;line-height:1}
+  .logo small{display:block;font-size:6pt;letter-spacing:2.6px;font-weight:800;color:var(--gold);margin-top:1mm}
+  .topbar .where{font-size:6.8pt;letter-spacing:2px;font-weight:700;color:#B9C6DE;text-transform:uppercase}
+  .topbar .where b{color:#fff}
 
-  .front-body{padding:3mm 14mm 4mm;flex:1;display:flex;flex-direction:column}
-  .sec-title{font-size:13pt;color:var(--royal);font-weight:800;margin:0 0 3mm;display:flex;align-items:center;gap:2.5mm}
-  .sec-title::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
-  .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5mm}
-  .feat{border-radius:3.5mm;padding:2.5mm 3mm;background:#f6f8fc;border-top:3.5px solid var(--c);display:flex;gap:2.5mm;align-items:flex-start}
-  .feat .ic{width:9mm;height:9mm;border-radius:2.5mm;background:var(--c);color:#fff;display:grid;place-items:center;font-size:11pt;flex-shrink:0}
-  .feat b{display:block;color:var(--royal);font-size:9.5pt}
-  .feat span{font-size:8pt;color:var(--muted);line-height:1.3;display:block;margin-top:.6mm}
+  .hero{position:relative;background:var(--navy);color:#fff;height:108mm;overflow:visible;z-index:2}
+  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 92% 10%,rgba(37,99,191,.55),transparent 60%),radial-gradient(50% 60% at 0% 100%,rgba(247,168,27,.10),transparent 70%)}
+  .hero .ghost{position:absolute;width:120mm;height:120mm;left:-38mm;bottom:-52mm;opacity:.06}
+  .hero .copy{position:relative;width:76mm;padding-top:12mm}
+  .hero .eyebrow{color:var(--gold)}
+  .hero h1{color:#fff;font-family:'Merriweather',Georgia,serif;font-weight:900;font-size:24pt;letter-spacing:-.3px;margin:4mm 0 0}
+  .hero h1 em{font-style:italic;color:var(--gold);font-weight:700}
+  .hero p{font-size:9.6pt;color:#D3DDEE;margin:5mm 0 0;line-height:1.55}
+  .hero .ticks{list-style:none;margin:6mm 0 0;padding:0;display:grid;gap:2mm}
+  .hero .ticks li{font-size:8.8pt;color:#fff;font-weight:600;display:flex;gap:2.5mm;align-items:center}
+  .hero .ticks i{color:var(--gold);font-size:8pt;width:4mm;text-align:center}
 
-  .open{display:grid;grid-template-columns:1fr 34mm;gap:6mm;align-items:center;margin-top:4.5mm;background:linear-gradient(135deg,#fff7e6,#fff);border:2px dashed var(--gold);border-radius:5mm;padding:4mm 5.5mm}
-  .open h3{color:var(--royal);font-size:14pt}
-  .open .url{display:inline-block;margin:2.5mm 0;background:var(--royal);color:#fff;font-weight:800;font-size:12pt;padding:2mm 4mm;border-radius:2.5mm;letter-spacing:.2px}
-  .open p{margin:0;font-size:9pt;color:var(--muted)}
-  .open img{width:34mm;height:34mm;display:block;border-radius:2mm;background:#fff;padding:1.5mm;border:1px solid #e3e8f0}
-  .open .qr-cap{text-align:center;font-size:7.5pt;font-weight:700;color:var(--royal);margin-top:1mm}
+  /* devices */
+  .devices{position:absolute;right:8mm;top:28mm;width:106mm;height:104mm;z-index:4}
+  .laptop{position:absolute;left:4mm;top:0;width:96mm}
+  .laptop .lid{background:#1A1D24;border-radius:3.2mm 3.2mm 0 0;padding:2.4mm 2.4mm 3mm;box-shadow:0 18px 40px rgba(4,14,35,.45)}
+  .laptop .lid::before{content:"";display:block;width:1.4mm;height:1.4mm;border-radius:50%;background:#3a3f4a;margin:-1.4mm auto .8mm}
+  .laptop .screen{aspect-ratio:16/10;overflow:hidden;border-radius:.6mm;background:#fff}
+  .laptop .screen img{width:100%;display:block}
+  .laptop .base{height:3.4mm;background:linear-gradient(#D7DBE2,#AEB4BF);border-radius:0 0 4mm 4mm;margin:0 -7mm;position:relative;box-shadow:0 6px 14px rgba(4,14,35,.25)}
+  .laptop .base::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:16mm;height:1.3mm;background:#9AA1AD;border-radius:0 0 2mm 2mm}
+  .phone{position:absolute;right:0;top:24mm;width:29mm;background:#111318;border-radius:5.5mm;padding:1.6mm;box-shadow:0 18px 36px rgba(4,14,35,.5),inset 0 0 0 .4mm #2c2f37}
+  .phone .screen{border-radius:4.2mm;overflow:hidden;aspect-ratio:9/19.2;background:#fff;position:relative}
+  .phone .screen img{width:100%;display:block}
+  .phone .notch{position:absolute;top:1.3mm;left:50%;transform:translateX(-50%);width:9mm;height:2.2mm;border-radius:2mm;background:#111318;z-index:2}
 
-  .why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;margin-top:3.5mm}
-  .why div{text-align:center;padding:2.5mm 1mm}
-  .why i{font-size:15pt;color:var(--gold);display:block;margin-bottom:1.5mm}
-  .why b{display:block;color:var(--royal);font-size:9pt}
-  .why span{font-size:7.8pt;color:var(--muted)}
+  .features{padding-top:27mm}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:5mm}
+  .sec-head h2{font-family:'Merriweather',Georgia,serif;font-size:15pt;font-weight:900}
+  .sec-head span{font-size:8pt;color:var(--mute)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+  .cell{padding:3.4mm 4mm 3.4mm 0;border-bottom:1px solid var(--line);display:flex;gap:3mm}
+  .cell:not(:nth-child(3n+1)){padding-left:4mm;border-left:1px solid var(--line)}
+  .cell i{font-size:11pt;color:var(--royal);width:5mm;text-align:center;margin-top:.6mm}
+  .cell h4{font-size:9.2pt;font-weight:800;color:var(--ink)}
+  .cell p{margin:1mm 0 0;font-size:7.8pt;color:var(--mute);line-height:1.4}
 
-  .foot{margin-top:auto;background:var(--royal-dk);color:#cfd9ec;padding:4mm 14mm;display:flex;justify-content:space-between;align-items:center;gap:6mm;font-size:7.5pt;border-top:4px solid var(--gold)}
-  .foot b{color:var(--gold)}
-  .foot .by{font-size:9pt;color:#fff}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:5mm 0 6mm;gap:0}
+  .stat{padding:1mm 4mm}
+  .stat:first-child{padding-left:0}
+  .stat+.stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-family:'Merriweather',Georgia,serif;font-size:19pt;color:var(--royal);font-weight:900;line-height:1}
+  .stat span{display:block;font-size:7.6pt;color:var(--mute);margin-top:1.5mm;line-height:1.3}
 
-  /* ---------- BACK ---------- */
-  .back-head{background:var(--royal);color:#fff;padding:7mm 14mm 6mm;display:flex;align-items:center;gap:5mm;border-bottom:4px solid var(--gold)}
-  .back-head .wheel{width:13mm;height:13mm;flex-shrink:0}
-  .back-head h2{font-family:'Merriweather',Georgia,serif;font-size:19pt}
-  .back-head p{margin:1mm 0 0;opacity:.9;font-size:9.5pt}
-  .back-body{padding:5mm 14mm 4mm;flex:1;display:flex;flex-direction:column;gap:4mm}
-  .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2.5mm;position:relative}
-  .step{background:#f6f8fc;border-radius:3.5mm;padding:8mm 2mm 2.5mm;overflow-wrap:anywhere;text-align:center;position:relative}
-  .step .n{position:absolute;top:-4mm;left:50%;transform:translateX(-50%);width:10mm;height:10mm;border-radius:50%;background:var(--gold);color:var(--royal-dk);font-weight:800;font-size:12pt;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-  .step i{font-size:15pt;color:var(--royal);display:block;margin-bottom:1.5mm}
-  .step b{display:block;font-size:9pt;color:var(--royal)}
-  .step span{font-size:7.8pt;color:var(--muted);display:block;margin-top:.8mm;line-height:1.3}
-  .two{display:grid;grid-template-columns:1.15fr 1fr;gap:5mm}
-  .box{border:1px solid #e3e8f0;border-radius:4mm;padding:3.5mm 4.5mm;background:#fff}
-  .box h3{font-size:11pt;color:var(--royal);margin-bottom:2.5mm;display:flex;align-items:center;gap:2mm}
-  .box h3 i{color:var(--gold)}
-  .routine{display:grid;gap:2mm}
-  .routine .rt{display:grid;grid-template-columns:19mm 1fr;gap:2.5mm;align-items:start}
-  .routine .when{background:var(--c);color:#fff;font-weight:800;font-size:7.5pt;text-align:center;border-radius:2mm;padding:1.2mm 1mm;text-transform:uppercase;letter-spacing:.5px}
-  .routine ul{margin:0;padding-left:4mm;font-size:8.5pt}
-  .routine li{margin-bottom:.6mm}
-  table.roles{width:100%;border-collapse:collapse;font-size:8.2pt}
-  table.roles td{padding:1.6mm 1.5mm;border-bottom:1px solid #eef1f6;vertical-align:top}
-  table.roles td:first-child{font-weight:800;color:var(--royal);white-space:nowrap;width:28mm}
-  table.roles tr:last-child td{border:0}
-  .safe{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm;font-size:8.2pt}
-  .safe div{display:flex;gap:2mm;align-items:flex-start}
-  .safe i{color:var(--grass);margin-top:.6mm}
-  .tips{display:grid;grid-template-columns:1fr 1fr 34mm;gap:4mm;align-items:center;background:linear-gradient(135deg,var(--royal-dk),var(--royal));color:#fff;border-radius:4mm;padding:4mm 5mm}
-  .tips h3{color:var(--gold);font-size:10.5pt;margin-bottom:1.5mm}
-  .tips p{margin:0;font-size:8.3pt;opacity:.95}
-  .tips img{width:27mm;height:27mm;background:#fff;border-radius:2mm;padding:1.2mm;justify-self:end}
-  .quote{font-style:italic;text-align:center;color:var(--royal);font-size:9pt;margin:0}
-  .quote b{font-style:normal;color:var(--gold)}
+  .cta{margin-top:auto;background:var(--navy);color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8mm;padding-top:7mm;padding-bottom:7mm;position:relative;overflow:hidden}
+  .cta::before{content:"";position:absolute;top:0;left:0;right:0;height:1.4mm;background:var(--gold)}
+  .cta .eyebrow{color:var(--gold)}
+  .cta h3{color:#fff;font-family:'Merriweather',Georgia,serif;font-size:16pt;font-weight:900;margin-top:2mm}
+  .cta .url{display:inline-flex;align-items:center;gap:2.5mm;margin-top:3.5mm;font-size:14pt;font-weight:800;color:#fff;letter-spacing:.2px}
+  .cta .url i{color:var(--gold);font-size:11pt}
+  .cta p{margin:2.5mm 0 0;font-size:8pt;color:#B9C6DE}
+  .cta p b{color:#fff}
+  .qr{background:#fff;border-radius:3mm;padding:2.2mm;text-align:center}
+  .qr img{width:30mm;height:30mm;display:block}
+  .qr span{display:block;font-size:6.3pt;font-weight:800;letter-spacing:1.6px;color:var(--navy);margin-top:1mm}
+  .legal{display:flex;justify-content:space-between;align-items:center;height:11mm;background:#081F46;color:#8FA2C4;font-size:6.6pt}
+  .legal b{color:#fff;font-weight:700}
+  .legal .by b{color:var(--gold)}
 
-  .toolbar{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:10}
-  .toolbar a,.toolbar button{background:var(--royal);color:#fff;border:0;border-radius:99px;padding:10px 16px;font:700 13px 'Open Sans',sans-serif;cursor:pointer;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
-  .toolbar .alt{background:var(--gold);color:var(--royal-dk)}
-  @media (max-width:820px){.page{transform-origin:top left;margin:4mm}}
+  /* ===== BACK ===== */
+  .b-top{display:flex;justify-content:space-between;align-items:center;height:17mm;border-bottom:1px solid var(--line)}
+  .b-top .logo b{color:var(--ink)}
+  .b-top .logo small{color:var(--gold-dk)}
+  .b-top .tag{font-size:6.8pt;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--mute)}
+  .b-intro{padding-top:8mm;flex:1;display:flex;flex-direction:column}
+  .b-intro h1{font-family:'Merriweather',Georgia,serif;font-size:23pt;font-weight:900;letter-spacing:-.2px;margin-top:3mm;max-width:150mm}
+  .b-intro h1 em{color:var(--royal);font-style:italic;font-weight:700}
+  .b-intro p{margin:3mm 0 0;font-size:9.5pt;color:var(--mute);max-width:150mm}
+
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin-top:9mm;position:relative}
+  .steps::before{content:"";position:absolute;top:5mm;left:5mm;right:calc((100% - 16mm) / 5 - 5mm);height:.5mm;background:repeating-linear-gradient(90deg,var(--gold) 0 2mm,transparent 2mm 3.5mm)}
+  .step{position:relative}
+  .step .n{width:10mm;height:10mm;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:'Merriweather',Georgia,serif;font-weight:900;font-size:11pt;position:relative;box-shadow:0 0 0 1.4mm #fff}
+  .step:last-child .n{background:var(--gold);color:var(--navy)}
+  .step h4{font-size:9.3pt;font-weight:800;margin-top:4mm}
+  .step p{margin:1.2mm 0 0;font-size:7.8pt;color:var(--mute);line-height:1.42}
+  .step p b{color:var(--body)}
+
+  .cols{display:grid;grid-template-columns:1.12fr 1fr;gap:9mm;margin-top:9mm}
+  .col-h{display:flex;align-items:center;gap:2.5mm;margin-bottom:4mm}
+  .col-h h3{font-family:'Merriweather',Georgia,serif;font-size:12.5pt;font-weight:900}
+  .col-h i{color:var(--gold-dk);font-size:10pt}
+  .rhythm{position:relative;padding-left:5mm}
+  .rhythm::before{content:"";position:absolute;left:1.2mm;top:1.5mm;bottom:1.5mm;width:.5mm;background:var(--line)}
+  .beat{position:relative;padding-bottom:4.2mm}
+  .beat::before{content:"";position:absolute;left:-5mm;top:1.2mm;width:2.9mm;height:2.9mm;border-radius:50%;background:#fff;border:.6mm solid var(--royal)}
+  .beat .when{font-size:6.8pt;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--gold-dk)}
+  .beat p{margin:.8mm 0 0;font-size:8.2pt;color:var(--body);line-height:1.45}
+  .beat p b{color:var(--ink)}
+  .roles{border-top:1px solid var(--line)}
+  .role{display:grid;grid-template-columns:24mm 1fr;gap:3mm;padding:2.7mm 0;border-bottom:1px solid var(--line);font-size:8pt}
+  .role b{color:var(--ink);font-size:8.3pt}
+  .role span{color:var(--mute)}
+  .trust{margin-top:6mm;background:var(--mist);border-radius:3mm;padding:4mm 4.5mm}
+  .trust h4{font-size:8.6pt;font-weight:800;margin-bottom:2mm}
+  .trust ul{list-style:none;margin:0;padding:0;display:grid;gap:1.6mm}
+  .trust li{font-size:7.8pt;display:flex;gap:2.2mm;color:var(--body)}
+  .trust li i{color:var(--royal);margin-top:.4mm;width:3.5mm;text-align:center}
+
+  .showcase{margin-top:6mm}
+  .showcase .cap{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2.5mm}
+  .showcase .cap b{font-size:8.6pt;color:var(--ink)}
+  .showcase .cap span{font-size:7.6pt;color:var(--mute)}
+  .browser{border-radius:3mm;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px rgba(12,45,99,.12)}
+  .browser .bar{height:6mm;background:#F1F3F7;display:flex;align-items:center;gap:1.4mm;padding:0 3mm;border-bottom:1px solid var(--line)}
+  .browser .bar i{width:2mm;height:2mm;border-radius:50%;background:#D5DAE3;display:block}
+  .browser .bar b{margin-left:auto;font-size:7pt;color:var(--ink)}
+  .browser .bar span{margin-left:3mm;font-size:6.4pt;color:var(--mute);background:#fff;border-radius:1.5mm;padding:.6mm 3mm}
+  .browser .view{height:31mm;overflow:hidden;background:#fff}
+  .browser .view img{width:226mm;margin:-44mm 0 0 -57mm;display:block}
+  .creed{margin:auto 0 6mm;padding-top:5mm;text-align:center}
+  .creed .rule{display:flex;align-items:center;gap:4mm;justify-content:center;margin-bottom:3.5mm}
+  .creed .rule::before,.creed .rule::after{content:"";height:1px;width:28mm;background:var(--gold)}
+  .creed .rule span{font-size:6.8pt;font-weight:800;letter-spacing:2.4px;color:var(--gold-dk);text-transform:uppercase}
+  .creed p{margin:0 auto;max-width:160mm;font-family:'Merriweather',Georgia,serif;font-style:italic;font-weight:700;font-size:10.5pt;color:var(--royal);line-height:1.65}
+  .creed p b{color:var(--ink)}
+  .b-cta{margin-top:0;display:grid;grid-template-columns:1fr 1fr auto;gap:7mm;align-items:center;background:var(--navy);color:#fff;padding-top:6mm;padding-bottom:6mm;position:relative}
+  .b-cta::before{content:"";position:absolute;top:0;left:0;right:0;height:1.4mm;background:var(--gold)}
+  .b-cta h4{color:#fff;font-size:9.5pt;font-weight:800;display:flex;gap:2mm;align-items:center}
+  .b-cta h4 i{color:var(--gold)}
+  .b-cta p{margin:1.5mm 0 0;font-size:7.8pt;color:#B9C6DE;line-height:1.45}
+  .b-cta p b{color:#fff}
+  .b-cta .qr img{width:25mm;height:25mm}
+
+  .toolbar{position:fixed;right:16px;top:16px;display:flex;gap:8px;z-index:10}
+  .toolbar a,.toolbar button{background:var(--navy);color:#fff;border:0;border-radius:99px;padding:10px 18px;font:700 13px 'Open Sans',sans-serif;cursor:pointer;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+  .toolbar .alt{background:var(--gold);color:var(--navy)}
 </style>
 </head>
 <body>
-<div class="toolbar screen-only"><a class="alt" href="./">Open the app</a><button onclick="print()">Print / save PDF</button></div>
+<div class="toolbar screen-only"><a class="alt" href="./">Open the app</a><a href="Rotary-Club-Manager-Flyer.pdf" download>Download PDF</a><button onclick="print()">Print</button></div>
 
-<!-- ===================== FRONT ===================== -->
+<!-- ======================= FRONT ======================= -->
 <section class="page">
-  <div class="hero">
-    <div class="big-wheel wheel" data-w="#ffffff" data-h="transparent"></div>
-    <div class="brand"><div class="wheel" data-w="#F7A81B" data-h="#17458F"></div><div><b>Rotary</b><small>Club Manager</small></div></div>
-    <span class="kicker">For Rotary clubs in Districts 9213 &amp; 9214 · Uganda</span>
-    <h1>Run your whole club <span>in one place.</span></h1>
-    <p class="lead">Members, meetings, dues, Foundation giving, projects, documents and reports — on your phone or computer, shared securely with your club and district.</p>
-    <div class="chips"><span><i class="fa-solid fa-mobile-screen"></i>Phone &amp; computer</span><span><i class="fa-solid fa-cloud"></i>Live, shared data</span><span><i class="fa-solid fa-lock"></i>Secure logins</span><span><i class="fa-solid fa-coins"></i>Free to use</span></div>
-  </div>
+  <header class="topbar px">
+    <div class="logo"><div class="wheel" data-w="#F7A81B" data-h="#0C2D63"></div><div><b>Rotary</b><small>CLUB MANAGER</small></div></div>
+    <div class="where"><b>Districts 9213 · 9214</b> &nbsp;·&nbsp; Uganda</div>
+  </header>
 
-  <div class="front-body">
-    <h2 class="sec-title">Everything a club needs</h2>
-    <div class="features">
-      <div class="feat" style="--c:var(--royal)"><div class="ic"><i class="fa-solid fa-calendar-days"></i></div><div><b>Year planner</b><span>The full Rotary year pre-loaded: theme months, RI deadlines, PETS, assemblies, conference.</span></div></div>
-      <div class="feat" style="--c:var(--cranberry)"><div class="ic"><i class="fa-solid fa-users"></i></div><div><b>Member register</b><span>From prospect to inducted member; classifications, contacts, birthdays.</span></div></div>
-      <div class="feat" style="--c:var(--turquoise)"><div class="ic"><i class="fa-solid fa-sitemap"></i></div><div><b>Leadership chart</b><span>Club &amp; district organograms you can customise every Rotary year.</span></div></div>
-      <div class="feat" style="--c:var(--violet)"><div class="ic"><i class="fa-solid fa-clipboard-check"></i></div><div><b>Meetings &amp; attendance</b><span>Tick who came, record guests, fines and minutes in minutes.</span></div></div>
-      <div class="feat" style="--c:#d48d00"><div class="ic"><i class="fa-solid fa-coins"></i></div><div><b>Dues &amp; accounts</b><span>Bill dues, record cash, bank, MTN MoMo &amp; Airtel Money, print receipts.</span></div></div>
-      <div class="feat" style="--c:var(--cardinal)"><div class="ic"><i class="fa-solid fa-hand-holding-heart"></i></div><div><b>Foundation giving</b><span>Annual Fund, PolioPlus &amp; Paul Harris Fellow progress for every member.</span></div></div>
-      <div class="feat" style="--c:var(--grass)"><div class="ic"><i class="fa-solid fa-diagram-project"></i></div><div><b>Service projects</b><span>Areas of Focus, budgets, people reached and volunteer hours.</span></div></div>
-      <div class="feat" style="--c:var(--azure)"><div class="ic"><i class="fa-solid fa-folder-open"></i></div><div><b>Documents</b><span>Bylaws, minutes, receipts &amp; grant files, plus ready-made letters &amp; certificates.</span></div></div>
-      <div class="feat" style="--c:var(--orange)"><div class="ic"><i class="fa-solid fa-chart-pie"></i></div><div><b>Reports</b><span>Monthly report to your AG, financial statements and district roll-ups.</span></div></div>
+  <section class="hero px">
+    <div class="ghost wheel" data-w="#ffffff" data-h="transparent"></div>
+    <div class="copy">
+      <div class="eyebrow">Club management, simplified</div>
+      <h1>Your whole club. <em>One trusted place.</em></h1>
+      <p>Members, meetings, dues, Foundation giving, projects and reports — shared securely with your officers and district, on any phone or computer.</p>
+      <ul class="ticks">
+        <li><i class="fa-solid fa-check"></i>Built around the Rotary year</li>
+        <li><i class="fa-solid fa-check"></i>MTN MoMo &amp; Airtel Money ready</li>
+        <li><i class="fa-solid fa-check"></i>Free for every club</li>
+      </ul>
     </div>
-
-    <div class="open">
-      <div>
-        <h3><i class="fa-solid fa-hand-pointer"></i> Open it now — no download needed</h3>
-        <div class="url">rotaryclubmanager.online</div>
-        <p>Type the address into any web browser (Chrome, Safari, Edge) or scan the code with your phone camera. Then follow the 5 easy steps on the back of this page.</p>
-      </div>
-      <div><img src="flyer-qr.png" alt="QR code to open the Rotary Club Manager"><div class="qr-cap">SCAN ME</div></div>
+    <div class="devices">
+      <div class="laptop"><div class="lid"><div class="screen"><img src="img/shot-dashboard.png" alt="Club Manager dashboard on a laptop"></div></div><div class="base"></div></div>
+      <div class="phone"><div class="screen"><div class="notch"></div><img src="img/shot-phone.png" alt="Dues and billing on a phone"></div></div>
     </div>
+  </section>
 
-    <div class="why">
-      <div><i class="fa-brands fa-whatsapp"></i><b>WhatsApp-ready</b><span>Weekly bulletin &amp; dues reminders in one tap</span></div>
-      <div><i class="fa-solid fa-shield-halved"></i><b>Honest books</b><span>Money is never deleted — every change is recorded</span></div>
-      <div><i class="fa-solid fa-user-shield"></i><b>Privacy first</b><span>Built for Uganda’s Data Protection &amp; Privacy Act</span></div>
-      <div><i class="fa-solid fa-map-location-dot"></i><b>District view</b><span>AGs &amp; governors see every club at a glance</span></div>
+  <section class="features px">
+    <div class="sec-head"><h2>Everything your club runs on</h2><span>Nine tools, one login</span></div>
+    <div class="grid">
+      <div class="cell"><i class="fa-regular fa-calendar"></i><div><h4>Year planner</h4><p>The full Rotary cycle pre-loaded — theme months, RI deadlines, PETS, assemblies.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-address-book"></i><div><h4>Member register</h4><p>Prospects to inductees, classifications, contacts and consent.</p></div></div>
+      <div class="cell"><i class="fa-solid fa-sitemap"></i><div><h4>Leadership</h4><p>Club and district organograms for every Rotary year.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-square-check"></i><div><h4>Meetings</h4><p>Attendance, guests, make-ups, fines and minutes.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-credit-card"></i><div><h4>Dues &amp; accounts</h4><p>Billing, cash book, receipts, budgets — books you can close.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-heart"></i><div><h4>Foundation giving</h4><p>Annual Fund, PolioPlus and Paul Harris Fellow progress.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-flag"></i><div><h4>Service projects</h4><p>Areas of Focus, budgets, people reached, volunteer hours.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-folder-open"></i><div><h4>Documents</h4><p>Bylaws, minutes and grant files, plus letters and certificates.</p></div></div>
+      <div class="cell"><i class="fa-regular fa-chart-bar"></i><div><h4>Reports</h4><p>Monthly AG report, statements and district roll-ups.</p></div></div>
     </div>
-  </div>
+    <div class="stats">
+      <div class="stat"><b>11</b><span>ready-made reports, print or Excel</span></div>
+      <div class="stat"><b>5</b><span>access roles, from member to district</span></div>
+      <div class="stat"><b>100%</b><span>change history on every payment</span></div>
+      <div class="stat"><b>UGX 0</b><span>to use — no installation needed</span></div>
+    </div>
+  </section>
 
-  <div class="foot">
-    <div class="by">Authored by <b>Brian Odoch Emmanuel</b> · Part of <b>Everything Rotary</b></div>
-    <div>Independent tool for Rotary clubs — not an official Rotary International product.<br>Learn all about Rotary: <b>rotaryclubmanager.online/guide</b></div>
-  </div>
+  <section class="cta px">
+    <div>
+      <div class="eyebrow">Start today</div>
+      <h3>Open it in any browser — or scan the code.</h3>
+      <div class="url"><i class="fa-solid fa-arrow-right"></i>rotaryclubmanager.online</div>
+      <p>No account yet? <b>Try the demo first</b> from the sign-in page. Quick-start steps are on the back.</p>
+    </div>
+    <div class="qr"><img src="flyer-qr.png" alt="QR code to rotaryclubmanager.online"><span>SCAN TO OPEN</span></div>
+  </section>
+  <footer class="legal px">
+    <div class="by">Created by <b>Brian Odoch Emmanuel</b></div>
+    <div>Independent tool for Rotary clubs · not an official Rotary International product · <b>rotaryclubmanager.online/guide</b></div>
+  </footer>
 </section>
 
-<!-- ===================== BACK ===================== -->
+<!-- ======================= BACK ======================= -->
 <section class="page">
-  <div class="back-head">
-    <div class="wheel" data-w="#F7A81B" data-h="#17458F"></div>
-    <div><h2>Quick-start guide</h2><p>Up and running in 5 minutes — keep this page handy at club meetings.</p></div>
-  </div>
+  <header class="b-top px">
+    <div class="logo"><div class="wheel" data-w="#F7A81B" data-h="#ffffff"></div><div><b>Rotary</b><small>CLUB MANAGER</small></div></div>
+    <div class="tag">Quick-start guide</div>
+  </header>
 
-  <div class="back-body">
-    <div>
-      <h2 class="sec-title">Join in 5 easy steps</h2>
-      <div class="steps">
-        <div class="step"><div class="n">1</div><i class="fa-solid fa-qrcode"></i><b>Open the app</b><span>Scan the QR code or type the address on the front</span></div>
-        <div class="step"><div class="n">2</div><i class="fa-solid fa-user-plus"></i><b>Create an account</b><span>Enter your email and a password (8+ characters), tap <b>Create an account</b></span></div>
-        <div class="step"><div class="n">3</div><i class="fa-solid fa-envelope-circle-check"></i><b>Confirm your email</b><span>Open the email from Supabase and tap the link</span></div>
-        <div class="step"><div class="n">4</div><i class="fa-solid fa-user-check"></i><b>Get approved</b><span>Tell your club secretary. They give you your role &amp; club</span></div>
-        <div class="step"><div class="n">5</div><i class="fa-solid fa-rocket"></i><b>You’re in!</b><span>Sign in, pick your club at the top and explore</span></div>
-      </div>
+  <section class="b-intro px">
+    <div class="eyebrow">Getting started</div>
+    <h1>From sign-up to your first meeting <em style="white-space:nowrap">in five minutes.</em></h1>
+    <p>Keep this page at the secretary’s table. It covers everything a new officer needs in week one.</p>
+
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h4>Open the app</h4><p>Scan the code or visit <b>rotaryclubmanager.online</b></p></div>
+      <div class="step"><div class="n">2</div><h4>Create an account</h4><p>Your email and a password of <b>8+ characters</b></p></div>
+      <div class="step"><div class="n">3</div><h4>Confirm your email</h4><p>Tap the link in the confirmation email</p></div>
+      <div class="step"><div class="n">4</div><h4>Get approved</h4><p>Your club secretary assigns your <b>role and club</b></p></div>
+      <div class="step"><div class="n">5</div><h4>You’re in</h4><p>Choose your club at the top and begin</p></div>
     </div>
 
-    <div class="two">
-      <div class="box">
-        <h3><i class="fa-solid fa-list-check"></i> For secretaries &amp; treasurers</h3>
-        <div class="routine">
-          <div class="rt"><div class="when" style="--c:var(--royal)">Every meeting</div><ul><li><b>Meetings → Record a meeting</b>: tick who attended, add guests &amp; fines</li><li>Type minutes and action items (they become tasks)</li></ul></div>
-          <div class="rt"><div class="when" style="--c:var(--grass)">Every payment</div><ul><li><b>Finance → Money in</b>: choose the member, amount and method (MoMo, Airtel, bank, cash)</li><li>Print or share the receipt</li></ul></div>
-          <div class="rt"><div class="when" style="--c:var(--cranberry)">Every week</div><ul><li><b>Daily operations → Weekly bulletin</b>: copy to the club WhatsApp group</li><li>Send polite dues reminders in one tap</li></ul></div>
-          <div class="rt"><div class="when" style="--c:var(--orange)">Every month</div><ul><li><b>Reports → Monthly report</b> to your Assistant Governor</li><li>Check the bank &amp; MoMo statements, then <b>Close the books</b></li></ul></div>
-          <div class="rt"><div class="when" style="--c:var(--violet)">Every year</div><ul><li><b>Finance → Bill dues</b> in July (and January)</li><li>Elect officers by 31 Dec · hand over on 30 June</li></ul></div>
+    <div class="cols">
+      <div>
+        <div class="col-h"><i class="fa-solid fa-wave-square"></i><h3>The officer’s rhythm</h3></div>
+        <div class="rhythm">
+          <div class="beat"><div class="when">Every meeting</div><p><b>Meetings → Record a meeting.</b> Tick attendance, add guests and fines; action items become tasks.</p></div>
+          <div class="beat"><div class="when">Every payment</div><p><b>Finance → Money in.</b> Member, amount and method — MoMo, Airtel, bank or cash — then share the receipt.</p></div>
+          <div class="beat"><div class="when">Every week</div><p><b>Daily operations → Weekly bulletin.</b> Copy it to the club WhatsApp group; send dues reminders in one tap.</p></div>
+          <div class="beat"><div class="when">Every month</div><p><b>Reports → Monthly report</b> to your Assistant Governor. Reconcile the bank and MoMo, then <b>close the books</b>.</p></div>
+          <div class="beat" style="padding-bottom:0"><div class="when">Every year</div><p><b>Bill dues</b> in July and January · elect officers by 31 December · hand over on 30 June.</p></div>
         </div>
       </div>
-      <div class="box">
-        <h3><i class="fa-solid fa-user-shield"></i> Who can do what</h3>
-        <table class="roles">
-          <tr><td>Member</td><td>See your club’s calendar, notices, documents and your own statement</td></tr>
-          <tr><td>Club officer</td><td>Members, meetings, money, projects &amp; documents for your club</td></tr>
-          <tr><td>Club admin</td><td>Everything for your club, close the books, approve people</td></tr>
-          <tr><td>District admin</td><td>All clubs in the district, register clubs, district reports</td></tr>
-          <tr><td>Super admin</td><td>Every district and all settings</td></tr>
-        </table>
-        <p style="font-size:7.8pt;color:var(--muted);margin:2.5mm 0 0">Ask your <b>club secretary</b> or <b>district admin</b> to approve your sign-up.</p>
+      <div>
+        <div class="col-h"><i class="fa-solid fa-user-shield"></i><h3>Roles &amp; access</h3></div>
+        <div class="roles">
+          <div class="role"><b>Member</b><span>Club calendar, notices, documents and own statement</span></div>
+          <div class="role"><b>Club officer</b><span>Members, meetings, money, projects and documents</span></div>
+          <div class="role"><b>Club admin</b><span>Everything for the club; closes the books; approves people</span></div>
+          <div class="role"><b>District admin</b><span>Every club in the district; district reports</span></div>
+          <div class="role"><b>Super admin</b><span>All districts and settings</span></div>
+        </div>
+        <div class="trust">
+          <h4>Built on trust</h4>
+          <ul>
+            <li><i class="fa-solid fa-lock"></i><span>Each person sees only what their role allows — enforced by the database.</span></li>
+            <li><i class="fa-solid fa-scale-balanced"></i><span>Payments are never deleted, only voided with a reason — every change is recorded.</span></li>
+            <li><i class="fa-solid fa-user-check"></i><span>Members can see, correct or erase their personal data (DPPA 2019).</span></li>
+          </ul>
+        </div>
       </div>
     </div>
+    <div class="creed"><div class="rule"><span>The Four-Way Test</span></div><p>Of the things we think, say or do — Is it the <b>truth</b>? Is it <b>fair</b> to all concerned? Will it build <b>goodwill</b> and <b>better friendships</b>? Will it be <b>beneficial</b> to all concerned?</p></div>
+  </section>
 
-    <div class="box">
-      <h3><i class="fa-solid fa-shield-halved"></i> Your data is safe</h3>
-      <div class="safe">
-        <div><i class="fa-solid fa-circle-check"></i><span><b>Private by role</b> — people only see what their role allows, enforced by the database</span></div>
-        <div><i class="fa-solid fa-circle-check"></i><span><b>Money is never deleted</b> — mistakes are voided with a reason, every change is kept</span></div>
-        <div><i class="fa-solid fa-circle-check"></i><span><b>Your consent</b> — see, correct or erase your personal data any time</span></div>
-      </div>
-    </div>
-
-    <div class="tips">
-      <div><h3><i class="fa-solid fa-mobile-screen-button"></i> Add it to your phone</h3><p>Open the app in Chrome, tap <b>⋮</b> then <b>Add to Home screen</b> (iPhone: Safari <b>Share → Add to Home Screen</b>). It opens like an app.</p></div>
-      <div><h3><i class="fa-solid fa-flask"></i> Want to practise first?</h3><p>Admins can create <b>TEST clubs</b> under Settings to try every feature, then remove them in one click.</p></div>
-      <img src="flyer-qr.png" alt="QR code to open the Rotary Club Manager">
-    </div>
-
-    <p class="quote">“Of the things we think, say or do: Is it the <b>TRUTH</b>? Is it <b>FAIR</b> to all concerned? Will it build <b>GOODWILL</b> and <b>BETTER FRIENDSHIPS</b>? Will it be <b>BENEFICIAL</b> to all concerned?”</p>
-  </div>
-
-  <div class="foot">
-    <div class="by">Authored by <b>Brian Odoch Emmanuel</b> · <b>Service Above Self</b></div>
-    <div>App: <b>rotaryclubmanager.online</b> · Guide to Rotary: <b>rotaryclubmanager.online/guide</b></div>
-  </div>
+  <section class="b-cta px">
+    <div><h4><i class="fa-solid fa-mobile-screen-button"></i>Keep it on your phone</h4><p>In Chrome tap <b>⋮ → Add to Home screen</b>; on iPhone, Safari <b>Share → Add to Home Screen</b>.</p></div>
+    <div><h4><i class="fa-solid fa-circle-question"></i>Need access or help?</h4><p>Ask your <b>club secretary</b> or <b>district admin</b>. Learn about Rotary at <b>rotaryclubmanager.online/guide</b>.</p></div>
+    <div class="qr"><img src="flyer-qr.png" alt="QR code to rotaryclubmanager.online"><span>SCAN</span></div>
+  </section>
+  <footer class="legal px">
+    <div class="by">Created by <b>Brian Odoch Emmanuel</b> · Service Above Self</div>
+    <div><b>rotaryclubmanager.online</b></div>
+  </footer>
 </section>
 
 <script>
-  // Rotary-style wheel (24 cogs, 6 spokes, keyway)
   function wheel(c, h) {
     let t = '', s = '';
     for (let i = 0; i < 24; i++) t += `<rect x="-4.2" y="-49" width="8.4" height="9" rx="1.2" transform="rotate(${i * 15})"/>`;
