@@ -115,6 +115,7 @@
   R.act.guestToProspect = d => R.act.memberForm({ status: 'Prospect' }) || setTimeout(() => { const f = document.querySelector('#f_firstName'); if (f) { const [a, ...b] = d.name.split(' '); f.value = a; document.querySelector('#f_lastName').value = b.join(' '); document.querySelector('#f_phone').value = d.phone; } }, 50);
   R.act.meetingForm = d => {
     const m = R.get('meetings', d.id) || { clubId: R.cid(), date: R.today(), type: 'Regular meeting', attendees: [], guests: [], makeups: [] };
+    const ver = m.updatedAt;
     const people = R.byClub('members').filter(R.isActive).sort((a, b) => a.firstName.localeCompare(b.firstName));
     const fields = [{ k: 'date', label: 'Date', type: 'date', req: 1 }, { k: 'type', label: 'Meeting type', type: 'select', options: R.MEETING_TYPES, blank: false }, { k: 'topic', label: 'Programme / topic' }, { k: 'speaker', label: 'Speaker' }];
     const set = new Set(m.attendees || []), mk = new Set(m.makeups || []);
@@ -126,14 +127,17 @@
       <div class="f-row full"><label>Minutes / notes</label><textarea id="mMinutes" rows="5">${E(m.minutes || '')}</textarea></div>
       <div class="f-row full"><label>Action items <small class="muted">— one per line; each becomes a task</small></label><textarea id="mActions" rows="2" placeholder="e.g. Treasurer to send dues reminders"></textarea></div></div>`;
     R.modal({ title: m.id ? 'Edit meeting' : 'Record a meeting', wide: 1, body, onOpen: el => el.addEventListener('change', e => { if (e.target.classList.contains('attChk')) e.target.closest('.att').classList.toggle('on', e.target.checked); }),
-      actions: [{ label: 'Cancel' }, { label: '<i class="fa-solid fa-floppy-disk"></i> Save meeting', cls: 'primary', onClick: el => {
-        const v = R.readForm(el, fields); if (!v) return false; Object.assign(m, v);
+      actions: [{ label: 'Cancel' }, { label: '<i class="fa-solid fa-floppy-disk"></i> Save meeting', cls: 'primary', onClick: async el => {
+        const v = R.readForm(el, fields); if (!v) return false;
+        if (!(await R.conflictCheck('meetings', m, ver))) return false;
+        Object.assign(m, v);
         m.attendees = [...el.querySelectorAll('.attChk:checked')].map(x => x.value);
         m.makeups = [...el.querySelectorAll('.mkSel')].filter(s => s.value === 'mk').map(s => s.dataset.id);
         m.guests = el.querySelector('#mGuests').value.split('\n').map(l => l.split(',').map(x => x.trim())).filter(a => a[0]).map(([name, phone, invitedBy]) => ({ name, phone: phone || '', invitedBy: invitedBy || '' }));
         m.minutes = el.querySelector('#mMinutes').value;
         const fines = R.num(el.querySelector('#mFines').value);
-        if (fines > 0 && !m.finesTxId) { const t = R.upsert('transactions', { clubId: R.cid(), date: m.date, type: 'income', categoryId: 'cat4200', accountId: el.querySelector('#mFinesAcc').value, amount: fines, method: 'Cash', description: 'Fines & happy bucks – ' + R.fmtDate(m.date) }); m.finesTxId = t.id; }
+        if (fines > 0 && !m.finesTxId && R.isLocked(m.date)) R.toast('Fines not recorded: the books are closed for that date', 'err');
+        else if (fines > 0 && !m.finesTxId) { const t = R.upsert('transactions', { clubId: R.cid(), date: m.date, type: 'income', categoryId: 'cat4200', accountId: el.querySelector('#mFinesAcc').value, amount: fines, method: 'Cash', description: 'Fines & happy bucks – ' + R.fmtDate(m.date) }); m.finesTxId = t.id; }
         el.querySelector('#mActions').value.split('\n').map(x => x.trim()).filter(Boolean).forEach(t => R.upsert('tasks', { clubId: R.cid(), title: t, status: 'To do', due: R.addDays(m.date, 7), priority: 'Normal', source: 'Meeting ' + m.date }));
         R.upsert('meetings', m); R.toast(`Meeting saved · ${m.attendees.length} present`); R.render();
       } }] });
@@ -154,7 +158,7 @@
     { k: 'beneficiaries', label: 'People reached', type: 'number', min: 0 }, { k: 'volunteerHours', label: 'Volunteer hours', type: 'number', min: 0 }, { k: 'leadMemberId', label: 'Project lead', type: 'select', options: () => R.memberOpts() },
     { k: 'location', label: 'Location (village / district)' }, { k: 'partners', label: 'Partners (host / international clubs, NGOs, government)' },
     { k: 'description', label: 'Need & description', type: 'textarea' }, { k: 'outcomes', label: 'Results / impact measured', type: 'textarea' }];
-  R.act.projForm = d => { const p = R.get('projects', d.id) || { clubId: R.cid() }; R.openForm({ title: p.id ? 'Edit project' : 'New service project', wide: 1, fields: projFields(), values: p, onSave: v => { R.upsert('projects', Object.assign(p, v)); } }); };
+  R.act.projForm = d => { const p = R.get('projects', d.id) || { clubId: R.cid() }; R.openForm({ title: p.id ? 'Edit project' : 'New service project', wide: 1, col: 'projects', fields: projFields(), values: p, onSave: v => { R.upsert('projects', Object.assign(p, v)); } }); };
   R.projSpent = p => R.sum(R.all('transactions').filter(t => t.projectId === p.id && t.type === 'expense'), t => t.amount);
   R.projRaised = p => R.sum(R.all('transactions').filter(t => t.projectId === p.id && t.type === 'income'), t => t.amount);
   R.modules.projects = {
@@ -217,12 +221,13 @@
         </div>`;
     }
   };
-  R.act.taskForm = d => { const t = R.get('tasks', d.id) || { clubId: R.cid(), status: 'To do', priority: 'Normal' }; R.openForm({ title: t.id ? 'Edit task' : 'New task', values: t, fields: [{ k: 'title', label: 'Task', req: 1, full: 1 }, { k: 'assigneeId', label: 'Assigned to', type: 'select', options: () => R.memberOpts() }, { k: 'due', label: 'Due date', type: 'date' }, { k: 'status', label: 'Status', type: 'select', options: ['To do', 'In progress', 'Done'], blank: false }, { k: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Normal', 'High'], blank: false }, { k: 'notes', label: 'Notes', type: 'textarea' }], onSave: v => { R.upsert('tasks', Object.assign(t, v)); } }); };
+  R.act.taskForm = d => { const t = R.get('tasks', d.id) || { clubId: R.cid(), status: 'To do', priority: 'Normal' }; R.openForm({ title: t.id ? 'Edit task' : 'New task', col: 'tasks', values: t, fields: [{ k: 'title', label: 'Task', req: 1, full: 1 }, { k: 'assigneeId', label: 'Assigned to', type: 'select', options: () => R.memberOpts() }, { k: 'due', label: 'Due date', type: 'date' }, { k: 'status', label: 'Status', type: 'select', options: ['To do', 'In progress', 'Done'], blank: false }, { k: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Normal', 'High'], blank: false }, { k: 'notes', label: 'Notes', type: 'textarea' }], onSave: v => { R.upsert('tasks', Object.assign(t, v)); } }); };
   R.act.moveTask = d => { const t = R.get('tasks', d.id); t.status = d.to; if (d.to === 'Done') t.doneAt = R.today(); R.upsert('tasks', t); R.render(); };
-  R.act.noticeForm = d => { const n = R.get('announcements', d.id) || { clubId: R.cid(), date: R.today() }; R.openForm({ title: n.id ? 'Edit notice' : 'New notice', values: n, fields: [{ k: 'title', label: 'Title', req: 1, full: 1 }, { k: 'date', label: 'Date', type: 'date' }, { k: 'pinned', label: 'Pin', type: 'checkbox', text: 'Pin to top and include in bulletin' }, { k: 'body', label: 'Message', type: 'textarea', rows: 6 }], onSave: v => { R.upsert('announcements', Object.assign(n, v)); } }); };
+  R.act.noticeForm = d => { const n = R.get('announcements', d.id) || { clubId: R.cid(), date: R.today() }; R.openForm({ title: n.id ? 'Edit notice' : 'New notice', col: 'announcements', values: n, fields: [{ k: 'title', label: 'Title', req: 1, full: 1 }, { k: 'date', label: 'Date', type: 'date' }, { k: 'pinned', label: 'Pin', type: 'checkbox', text: 'Pin to top and include in bulletin' }, { k: 'body', label: 'Message', type: 'textarea', rows: 6 }], onSave: v => { R.upsert('announcements', Object.assign(n, v)); } }); };
   R.bulletin = () => {
     const c = R.club(), today = R.today(), two = R.addDays(today, 14), ev = visibleEvents().filter(e => e.date >= today && e.date <= two && e.cat !== 'theme').sort((a, b) => a.date.localeCompare(b.date));
-    const md = today.slice(5), mdw = R.addDays(today, 7).slice(5), bd = R.activeMembers().filter(m => m.dob && m.dob.slice(5) >= md && m.dob.slice(5) <= mdw);
+    // only members who agreed to birthday greetings are named in the shared bulletin
+    const md = today.slice(5), mdw = R.addDays(today, 7).slice(5), bd = R.activeMembers().filter(m => m.dob && m.dob.slice(5) >= md && m.dob.slice(5) <= mdw && (m.consentScopes || []).includes(R.CONSENT_SCOPES[3]));
     const notes = R.byClub('announcements').filter(n => n.pinned || n.date >= R.addDays(today, -7)).slice(0, 4);
     const theme = R.cycleFor(R.year()).find(e => e.cat === 'theme' && e.date.slice(0, 7) === today.slice(0, 7));
     const lastM = R.byClub('meetings').filter(m => m.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];

@@ -70,9 +70,23 @@
   let saveT; R.persist = () => { clearTimeout(saveT); saveT = setTimeout(() => { if (!writeJSON(R.mode === 'cloud' ? CACHE : KEY, R.state)) R.toast('Browser storage is full — export a backup and remove large documents', 'err'); }, 120); };
 
   /* ---------------- store API ---------------- */
-  R.all = (c, f) => { let a = R.state[c] || []; if (f) a = a.filter(x => Object.entries(f).every(([k, v]) => x[k] === v)); return a; };
+  // money records are never deleted: they are voided. Voided ones are left out of every total.
+  R.MONEY = ['transactions', 'invoices', 'contributions'];
+  const live = (c, a) => R.MONEY.includes(c) ? a.filter(x => x.status !== 'void') : a;
+  R.all = (c, f) => { let a = live(c, R.state[c] || []); if (f) a = a.filter(x => Object.entries(f).every(([k, v]) => x[k] === v)); return a; };
   R.get = (c, id) => id ? (R.state[c] || []).find(x => x.id === id) : undefined;
-  R.byClub = (c, cid = R.cid()) => (R.state[c] || []).filter(x => x.clubId === cid);
+  R.byClub = (c, cid = R.cid()) => live(c, (R.state[c] || []).filter(x => x.clubId === cid));
+  R.byClubAll = (c, cid = R.cid()) => (R.state[c] || []).filter(x => x.clubId === cid);
+  /* closed books: nothing dated on or before club.lockedThrough may change */
+  R.lockDate = (cid = R.cid()) => (R.get('clubs', cid) || {}).lockedThrough || '';
+  R.isLocked = (date, cid = R.cid()) => { const l = R.lockDate(cid); return !!(l && date && date <= l); };
+  /* keep a local change history (the cloud keeps its own tamper-proof history) */
+  R.trackChange = (o, before, note) => {
+    if (R.mode === 'cloud' || !before) return;
+    const diff = {}; Object.keys(Object.assign({}, before, o)).forEach(k => { if (!['history', 'updatedAt', 'updatedBy'].includes(k) && JSON.stringify(before[k]) !== JSON.stringify(o[k])) diff[k] = [before[k], o[k]]; });
+    if (!Object.keys(diff).length && !note) return;
+    o.history = (before.history || []).concat([{ at: new Date().toISOString(), by: 'This device', note: note || '', diff }]).slice(-30);
+  };
   R.scopeOf = (c, o) => {
     if (c === 'districts') return { club_id: null, district_id: o.id };
     if (c === 'clubs') return { club_id: o.id, district_id: o.districtId || null };
@@ -83,6 +97,7 @@
     o.id = o.id || R.uid(); o.updatedAt = new Date().toISOString();
     if (R.user) o.updatedBy = R.user.email;
     if (R._tagTest && c !== 'districts' && c !== 'categories' && c !== 'audit') o.sample = true;
+    if (R._before && R._before.id === o.id) R.trackChange(o, R._before.data);
     const a = R.state[c], i = a.findIndex(x => x.id === o.id);
     if (i > -1) a[i] = o; else { o.createdAt = o.createdAt || o.updatedAt; a.push(o); }
     queue({ op: 'up', c, o });
@@ -133,9 +148,9 @@
       let refused = 0;
       for (const item of batch) {
         try { await send([item]); drop(new Set([keyOf(item)])); }
-        catch (e2) { if (denied(e2)) { refused++; drop(new Set([keyOf(item)])); } else { flushing = false; setSync(); setTimeout(R.flush, 15000); return; } }
+        catch (e2) { if (denied(e2)) { refused++; R._lastRefusal = e2.message; drop(new Set([keyOf(item)])); } else { flushing = false; setSync(); setTimeout(R.flush, 15000); return; } }
       }
-      if (refused) { R.toast(`${refused} change(s) were not saved: your role does not allow them. Reloading cloud data…`, 'err'); try { R.state = await R.cloudLoad(); R.persist(); R.softRender(); } catch (e3) { } }
+      if (refused) { R.toast(`${refused} change(s) were refused by the database: ${(R._lastRefusal || 'your role does not allow them').replace(/^.*?:\s*/, '')}. Reloading cloud data…`, 'err'); try { R.state = await R.cloudLoad(); R.persist(); R.softRender(); } catch (e3) { } }
     }
     flushing = false; setSync(); if (Q.length) R.flush();
   };
@@ -242,10 +257,36 @@
     if (!ok) R.toast('Please fill in the required fields', 'err');
     return ok ? o : null;
   };
-  R.openForm = ({ title, fields, values = {}, onSave, wide, saveLabel = 'Save', extra = '' }) => R.modal({
-    title, wide, body: R.formHTML(fields, values) + extra,
-    actions: [{ label: 'Cancel' }, { label: `<i class="fa-solid fa-floppy-disk"></i> ${saveLabel}`, cls: 'primary', onClick: m => { const v = R.readForm(m, fields); if (!v) return false; const r = onSave(v, m); if (r === false) return false; R.render(); } }]
-  });
+  /* latest copy of a record (from the cloud when connected) — used to detect edit conflicts */
+  R.latest = async (col, id) => {
+    if (R.mode === 'cloud' && R.sb && navigator.onLine) { try { const { data } = await R.sb.from('records').select('data').eq('id', id).maybeSingle(); if (data) return Object.assign(data.data, { id }); } catch (e) { } }
+    return R.get(col, id);
+  };
+  R.ask = (msg, yesLabel = 'Continue', title = 'Please confirm') => new Promise(res => { let done = false; const m = R.modal({ title, body: `<p>${msg}</p>`, actions: [{ label: 'Cancel', onClick: () => { done = true; res(false); } }, { label: yesLabel, cls: 'primary', onClick: () => { done = true; res(true); } }] }); const obs = new MutationObserver(() => { if (!document.body.contains(m)) { obs.disconnect(); if (!done) res(false); } }); obs.observe(document.body, { childList: true }); });
+  R.conflictCheck = async (col, values, ver) => {
+    if (!col || !values.id) return true;
+    const latest = await R.latest(col, values.id);
+    if (latest && ver && latest.updatedAt && latest.updatedAt !== ver) {
+      const when = new Date(latest.updatedAt).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+      const ok = await R.ask(`<i class="fa-solid fa-user-pen"></i> <b>${R.esc(latest.updatedBy || 'Someone else')}</b> changed this record at <b>${when}</b> while you were editing it.<br><br>Save your version anyway? Fields you edited will replace theirs; everything else they changed is kept.`, 'Save my changes', 'Someone else edited this');
+      if (!ok) return false;
+    }
+    // start from the newest copy so other people's changes to fields not on this form are kept
+    if (latest && latest !== values) { Object.keys(values).forEach(k => delete values[k]); Object.assign(values, JSON.parse(JSON.stringify(latest))); }
+    return true;
+  };
+  R.openForm = ({ title, fields, values = {}, onSave, wide, saveLabel = 'Save', extra = '', col }) => {
+    const ver = values.updatedAt, before = values.id ? JSON.parse(JSON.stringify(values)) : null;
+    return R.modal({
+      title, wide, body: R.formHTML(fields, values) + extra,
+      actions: [{ label: 'Cancel' }, { label: `<i class="fa-solid fa-floppy-disk"></i> ${saveLabel}`, cls: 'primary', onClick: async m => {
+        const v = R.readForm(m, fields); if (!v) return false;
+        if (!(await R.conflictCheck(col, values, ver))) return false;
+        R._before = before ? { id: before.id, data: before } : null;
+        const r = await onSave(v, m); R._before = null; if (r === false) return false; R.render();
+      } }]
+    });
+  };
 
   /* table: cols = [{k,label,f:(row)=>html,cls,num}] */
   const lbl = s => R.esc(String(s).replace(/<[^>]+>/g, '').trim());
@@ -330,8 +371,15 @@
   /* ---------------- files (documents) ---------------- */
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('rcm_files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   R.filePut = async (doc, blob) => {
-    if (R.mode === 'cloud') { const path = `${doc.clubId || 'district-' + doc.districtId}/${doc.id}-${doc.fileName.replace(/[^\w.\-]+/g, '_')}`; const { error } = await R.sb.storage.from('documents').upload(path, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' }); if (error) throw error; doc.path = path; return; }
+    if (R.mode === 'cloud') { const path = R.docPath(doc); const { error } = await R.sb.storage.from('documents').upload(path, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' }); if (error) throw error; doc.path = path; return; }
     const db = await idb(); await new Promise((res, rej) => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').put(blob, doc.id); t.oncomplete = res; t.onerror = () => rej(t.error); });
+  };
+  // officers-only files live in an "officers" folder that the storage rules hide from members
+  R.docPath = doc => `${doc.clubId || 'district-' + doc.districtId}/${doc.access === 'Officers only' ? 'officers/' : ''}${doc.id}-${doc.fileName.replace(/[^\w.\-]+/g, '_')}`;
+  R.fileMove = async doc => {
+    if (R.mode !== 'cloud' || !doc.path) return;
+    const to = R.docPath(doc); if (to === doc.path) return;
+    const { error } = await R.sb.storage.from('documents').move(doc.path, to); if (error) throw error; doc.path = to;
   };
   R.fileGet = async doc => {
     if (doc.path && R.mode === 'cloud') { const { data, error } = await R.sb.storage.from('documents').download(doc.path); if (error) throw error; return data; }

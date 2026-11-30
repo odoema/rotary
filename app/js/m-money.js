@@ -10,6 +10,7 @@
   /* ---------- transactions ---------- */
   R.act.txForm = d => {
     const t = R.get('transactions', d.id) || { clubId: R.cid(), date: R.today(), type: d.type || 'income', categoryId: d.project ? 'cat5300' : (d.type === 'expense' ? 'cat5200' : 'cat4100'), memberId: d.member || '', projectId: d.project || '', amount: d.amount ? R.num(d.amount) : '', invoiceId: d.invoice || '', method: 'Cash' };
+    if (t.id && (t.status === 'void' || R.isLocked(t.date))) return R.act.recView({ col: 'transactions', id: t.id });
     const accs = R.byClub('accounts');
     const fields = () => [{ k: 'type', label: 'Type', type: 'select', blank: false, options: [['income', 'Money in (income)'], ['expense', 'Money out (expense)'], ['transfer', 'Transfer between accounts']] },
       { k: 'date', label: 'Date', type: 'date', req: 1 }, { k: 'amount', label: `Amount (${R.cur()})`, type: 'number', min: 0, req: 1 },
@@ -18,7 +19,9 @@
       { k: 'method', label: 'Payment method', type: 'select', options: R.PAY_METHODS, blank: false }, { k: 'ref', label: 'Reference / receipt no. / MoMo ID' },
       { k: 'memberId', label: 'Member (if a member paid)', type: 'select', options: () => R.memberOpts(R.cid(), true) }, { k: 'projectId', label: 'Project (if for a project)', type: 'select', options: () => R.byClub('projects').map(p => [p.id, p.name]) },
       { k: 'description', label: 'Description', full: 1 }];
-    R.openForm({ title: t.id ? 'Edit transaction' : (t.type === 'expense' ? 'Record money out' : 'Record money in'), wide: 1, fields: fields(), values: t, onSave: v => {
+    R.openForm({ title: t.id ? 'Edit transaction' : (t.type === 'expense' ? 'Record money out' : 'Record money in'), wide: 1, col: 'transactions', fields: fields(), values: t,
+      extra: R.lockDate() ? `<p class="muted small"><i class="fa-solid fa-lock"></i> Books are closed up to ${R.fmtDate(R.lockDate())}. Use a later date.</p>` : '', onSave: v => {
+      if (R.isLocked(v.date)) { R.toast(`The books are closed up to ${R.fmtDate(R.lockDate())}. Choose a later date.`, 'err'); return false; }
       if (v.type === 'transfer' && (!v.toAccountId || v.toAccountId === v.accountId)) { R.toast('Choose a different account to transfer to', 'err'); return false; }
       if (v.type !== 'transfer' && !v.categoryId) { R.toast('Choose a category', 'err'); return false; }
       if (v.type !== 'transfer' && cat(v.categoryId).type !== v.type) { R.toast(`That category is for ${cat(v.categoryId).type}. Pick a matching one.`, 'err'); return false; }
@@ -29,7 +32,63 @@
     } });
   };
   const nextReceipt = () => { const y = R.ryStart(R.year()); const n = R.byClub('transactions').filter(t => t.receiptNo && t.receiptNo.startsWith(y + '-')).length + 1; return `${y}-${String(n).padStart(4, '0')}`; };
-  R.act.delTx = d => R.confirm('Delete this transaction? Balances and reports will change.', () => { R.remove('transactions', d.id); R.render(); });
+  /* ---------- void (never delete) money records ---------- */
+  const COL_NAME = { transactions: 'transaction', invoices: 'charge', contributions: 'Foundation gift' };
+  R.act.voidRec = d => {
+    const o = R.get(d.col, d.id); if (!o) return;
+    if (o.status === 'void') return R.toast('Already voided', 'err');
+    if (R.isLocked(o.date, o.clubId)) return R.toast(`The books are closed up to ${R.fmtDate(R.lockDate(o.clubId))}. Record a correcting entry in an open period instead.`, 'err');
+    const linked = d.col === 'contributions' && o.txId ? R.get('transactions', o.txId) : null;
+    R.openForm({ title: `Void ${COL_NAME[d.col]}`, saveLabel: 'Void it', col: d.col, values: o, fields: [{ k: 'voidReason', label: 'Reason (required — kept permanently)', type: 'textarea', req: 1, ph: 'e.g. Entered twice; wrong member; payment bounced' }],
+      extra: `<p class="muted small"><i class="fa-solid fa-shield-halved"></i> Money records are never deleted. A voided ${COL_NAME[d.col]} stays visible (struck through) with your name and reason, and is left out of all totals.${linked ? ' The linked club income entry will be voided too.' : ''}</p>`,
+      onSave: v => {
+        const stamp = { status: 'void', voidReason: v.voidReason, voidedAt: new Date().toISOString(), voidedBy: R.user ? R.user.email : 'This device' };
+        Object.assign(o, stamp); R.upsert(d.col, o); R.log('Voided ' + COL_NAME[d.col], `${o.description || o.fund || ''} ${o.amount || o.amountUSD || ''} — ${v.voidReason}`, o.clubId);
+        if (linked && linked.status !== 'void' && !R.isLocked(linked.date)) { Object.assign(linked, stamp, { voidReason: 'Linked gift voided: ' + v.voidReason }); R.upsert('transactions', linked, { noAudit: true }); }
+        R.toast('Voided — kept on record');
+      } });
+  };
+  /* read-only view with change history */
+  R.act.recView = async d => {
+    const o = R.get(d.col, d.id); if (!o) return;
+    const rows = Object.entries({ Date: R.fmtDate(o.date), Amount: o.amount !== undefined ? R.money(o.amount) : R.usd(o.amountUSD), Description: o.description || o.fund || '', Member: R.memberName(o.memberId) || o.donorName || '', Category: o.categoryId ? cat(o.categoryId).name : '', Method: o.method || '', Reference: o.receiptNo || o.ref || '', 'Recorded by': o.updatedBy || '' }).filter(([, v]) => v);
+    const m = R.modal({ title: `${o.status === 'void' ? '<span class="badge b-red">VOID</span> ' : ''}${R.isLocked(o.date, o.clubId) ? '<i class="fa-solid fa-lock"></i> ' : ''}${E(COL_NAME[d.col] || 'Record')} details`, wide: 1,
+      body: `${o.status === 'void' ? `<div class="note"><b>Voided</b> by ${E(o.voidedBy || '')} on ${new Date(o.voidedAt).toLocaleString('en-GB')}: ${E(o.voidReason || '')}</div>` : ''}${R.isLocked(o.date, o.clubId) && o.status !== 'void' ? `<div class="note"><i class="fa-solid fa-lock"></i> This is in a closed period (books closed up to ${R.fmtDate(R.lockDate(o.clubId))}), so it can’t be changed.</div>` : ''}
+        <table class="kv">${rows.map(([a, b]) => `<tr><th>${a}</th><td>${E(b)}</td></tr>`).join('')}</table><h4><i class="fa-solid fa-clock-rotate-left"></i> Change history</h4><div id="histBox"><p class="muted">Loading…</p></div>`,
+      actions: [...(o.type === 'income' && o.status !== 'void' ? [{ label: '<i class="fa-solid fa-receipt"></i> Receipt', onClick: () => { R.act.receipt({ id: o.id }); return false; } }] : []), { label: 'Close' }] });
+    m.querySelector('#histBox').innerHTML = await R.historyHTML(d.col, o);
+  };
+  R.act.history = d => R.act.recView(d);
+  const FIELD = { amount: 'Amount', amountUSD: 'Amount (USD)', date: 'Date', description: 'Description', categoryId: 'Category', accountId: 'Account', memberId: 'Member', method: 'Method', ref: 'Reference', status: 'Status', voidReason: 'Void reason', fund: 'Fund', type: 'Type' };
+  const fmtVal = (k, v) => v === undefined || v === '' || v === null ? '—' : k === 'amount' ? R.money(v) : k === 'amountUSD' ? R.usd(v) : k === 'categoryId' ? cat(v).name : k === 'accountId' ? ((R.get('accounts', v) || {}).name || v) : k === 'memberId' ? (R.memberName(v) || v) : String(v);
+  R.historyHTML = async (col, o) => {
+    let items = [];
+    if (R.mode === 'cloud') {
+      const { data, error } = await R.sb.from('record_history').select('action,old_data,new_data,changed_by_email,changed_at').eq('record_id', o.id).order('changed_at', { ascending: false }).limit(50);
+      if (error) return `<p class="muted small">History is not available yet (${E(error.message)}). Re-run the latest database script.</p>`;
+      items = data.map(h => { const diff = {}; if (h.action === 'update') Object.keys(FIELD).forEach(k => { const a = (h.old_data || {})[k], b = (h.new_data || {})[k]; if (JSON.stringify(a) !== JSON.stringify(b)) diff[k] = [a, b]; }); return { at: h.changed_at, by: h.changed_by_email || 'unknown', note: h.action === 'delete' ? 'Deleted' : '', diff }; });
+    } else items = (o.history || []).slice().reverse();
+    const created = `<li><b>${o.createdAt ? new Date(o.createdAt).toLocaleString('en-GB') : ''}</b> — created${o.updatedBy && !items.length ? ' by ' + E(o.updatedBy) : ''}</li>`;
+    return `<ul class="hist">${items.map(h => `<li><b>${new Date(h.at).toLocaleString('en-GB')}</b> — ${E(h.by)}${h.note ? ` · <i>${E(h.note)}</i>` : ''}${Object.keys(h.diff || {}).filter(k => FIELD[k]).map(k => `<br><span class="muted small">${FIELD[k]}: ${E(fmtVal(k, h.diff[k][0]))} → <b>${E(fmtVal(k, h.diff[k][1]))}</b></span>`).join('')}</li>`).join('')}${created}</ul>`;
+  };
+  /* ---------- closing the books ---------- */
+  R.act.closeBooks = () => {
+    const c = R.club(), cur = c.lockedThrough || '';
+    const lastMonthEnd = R.iso(new Date(new Date().getFullYear(), new Date().getMonth(), 0));
+    R.openForm({ title: 'Close the books', col: 'clubs', values: c, saveLabel: 'Close books', fields: [{ k: 'lockTo', label: 'Close everything dated on or before', type: 'date', req: 1, def: lastMonthEnd }],
+      extra: `<p class="muted small">Do this after the treasurer has reconciled the cash book with the bank and Mobile Money statements. After closing, payments, charges and gifts in that period can’t be added, edited or voided — not even by admins. Only a district admin can reopen.${cur ? `<br>Currently closed up to <b>${R.fmtDate(cur)}</b>.` : ''}</p>`,
+      onSave: v => {
+        if (cur && v.lockTo < cur && !['super_admin', 'district_admin'].includes(R.role)) { R.toast('Only a district admin can reopen closed books', 'err'); return false; }
+        if (v.lockTo > R.today()) { R.toast('You can’t close a period that hasn’t ended yet', 'err'); return false; }
+        c.lockedThrough = v.lockTo; c.lockedBy = R.user ? R.user.email : 'This device'; c.lockedAt = new Date().toISOString();
+        R.upsert('clubs', c); R.log('Closed the books', 'up to ' + v.lockTo, c.id); R.toast('Books closed up to ' + R.fmtDate(v.lockTo));
+      } });
+  };
+  R.act.reopenBooks = () => {
+    const c = R.club();
+    R.openForm({ title: 'Reopen the books', col: 'clubs', values: c, saveLabel: 'Reopen', fields: [{ k: 'lockTo', label: 'Keep closed up to (leave blank to fully reopen)', type: 'date' }, { k: 'why', label: 'Reason', req: 1, type: 'textarea' }],
+      onSave: v => { c.lockedThrough = v.lockTo || ''; R.upsert('clubs', c); R.log('Reopened the books', (v.lockTo ? 'to ' + v.lockTo : 'fully') + ' — ' + v.why, c.id); R.toast('Books reopened'); } });
+  };
   R.act.receipt = d => {
     const t = R.get('transactions', d.id), c = R.club();
     R.printDoc('Official receipt', `<div class="receipt"><table class="kv"><tr><th>Receipt no.</th><td><b>${E(t.receiptNo || t.id.slice(-6))}</b></td></tr><tr><th>Date</th><td>${R.fmtDate(t.date)}</td></tr><tr><th>Received from</th><td>${E(R.memberName(t.memberId) || t.payer || '—')}</td></tr>
@@ -42,15 +101,17 @@
   const periodStart = (period, y) => { const s = R.ryStart(y), map = { 'Full year': [s, 7], 'Jul–Dec': [s, 7], 'Jan–Jun': [s + 1, 1], 'Q1 Jul–Sep': [s, 7], 'Q2 Oct–Dec': [s, 10], 'Q3 Jan–Mar': [s + 1, 1], 'Q4 Apr–Jun': [s + 1, 4] }; const i = R.MONTHS.indexOf(period); const [yy, mm] = map[period] || (i > -1 ? [i < 6 ? s : s + 1, (i + 6) % 12 + 1] : [s, 7]); return `${yy}-${String(mm).padStart(2, '0')}-01`; };
   R.act.billDues = () => {
     const c = R.club(), ps = periodsFor(c.duesPeriod || 'annual'), y = R.year();
+    const lockedP = ps.filter(p => R.isLocked(periodStart(p, y)));
     const fields = [{ k: 'period', label: 'Billing period', type: 'select', options: ps, blank: false }, { k: 'amount', label: `Amount per member (${R.cur()})`, type: 'number', req: 1, def: Math.round(R.num(c.duesAmount) / ps.length) || '' },
       { k: 'due', label: 'Due date', type: 'date' }, { k: 'types', label: 'Bill these membership types', type: 'checks', options: R.MEMBER_TYPES, def: R.MEMBER_TYPES.filter(t => t !== 'Honorary') }, { k: 'description', label: 'Invoice description', def: 'Club dues ' + y }];
     R.openForm({ title: 'Bill dues to members · ' + y, fields, saveLabel: 'Create invoices', extra: `<p class="muted small">Club dues are set to ${R.money(c.duesAmount)} a year, billed ${E((R.DUES_PERIODS.find(x => x[0] === c.duesPeriod) || [, 'annually'])[1])}. Change this under Clubs → Edit. Members already billed for this period are skipped.</p>`, onSave: v => {
+      if (lockedP.includes(v.period)) { R.toast('That billing period is in closed books', 'err'); return false; }
       const start = periodStart(v.period, y), have = new Set(R.byClub('invoices').filter(i => i.year === y && i.period === v.period).map(i => i.memberId));
       const list = R.activeMembers().filter(m => v.types.includes(m.memberType || 'Active') && !have.has(m.id)).map(m => ({ clubId: c.id, memberId: m.id, year: y, period: v.period, date: start, due: v.due || R.addDays(start, 30), amount: v.amount, description: v.description + ' (' + v.period + ')' }));
       R.bulk('invoices', list); R.log('Billed dues', `${list.length} members · ${v.period}`, c.id); R.toast(`Created ${list.length} invoices`);
     } });
   };
-  R.act.addInvoice = d => { const iv = R.get('invoices', d.id) || { clubId: R.cid(), year: R.year(), date: R.today(), memberId: d.member || '' }; R.openForm({ title: iv.id ? 'Edit charge' : 'Add a charge to a member', values: iv, fields: [{ k: 'memberId', label: 'Member', type: 'select', req: 1, options: () => R.memberOpts(R.cid(), true) }, { k: 'description', label: 'Description', req: 1, ph: 'e.g. Admission fee, conference levy' }, { k: 'amount', label: 'Amount', type: 'number', req: 1 }, { k: 'date', label: 'Date', type: 'date' }, { k: 'due', label: 'Due', type: 'date' }, { k: 'period', label: 'Period label', def: 'Other' }], onSave: v => { R.upsert('invoices', Object.assign(iv, v)); } }); };
+  R.act.addInvoice = d => { const iv = R.get('invoices', d.id) || { clubId: R.cid(), year: R.year(), date: R.today(), memberId: d.member || '' }; if (iv.id && (iv.status === 'void' || R.isLocked(iv.date))) return R.act.recView({ col: 'invoices', id: iv.id }); R.openForm({ title: iv.id ? 'Edit charge' : 'Add a charge to a member', values: iv, col: 'invoices', fields: [{ k: 'memberId', label: 'Member', type: 'select', req: 1, options: () => R.memberOpts(R.cid(), true) }, { k: 'description', label: 'Description', req: 1, ph: 'e.g. Admission fee, conference levy' }, { k: 'amount', label: 'Amount', type: 'number', req: 1 }, { k: 'date', label: 'Date', type: 'date' }, { k: 'due', label: 'Due', type: 'date' }, { k: 'period', label: 'Period label', def: 'Other' }], onSave: v => { if (R.isLocked(v.date)) { R.toast('The books are closed for that date', 'err'); return false; } R.upsert('invoices', Object.assign(iv, v)); } }); };
 
   /* ---------- Foundation giving ---------- */
   R.act.giftForm = d => {
@@ -60,8 +121,10 @@
       { k: 'method', label: 'How it was given', type: 'select', options: ['Direct online (rotary.org)', 'Via club', 'Rotary Direct (recurring)', 'Bequest / pledge'], blank: false }, { k: 'ref', label: 'TRF receipt / reference' },
       { k: 'localAmount', label: `Money the club received (${R.cur()}) — optional`, type: 'number', min: 0, help: 'If filled, an income entry is added to the club books (to remit to TRF).' }, { k: 'accountId', label: 'Received into', type: 'select', options: R.byClub('accounts').map(a => [a.id, a.name]) },
       { k: 'notes', label: 'Notes', type: 'textarea' }];
-    R.openForm({ title: g.id ? 'Edit Foundation gift' : 'Record a Foundation gift', fields, values: g, onSave: v => {
+    if (g.id && (g.status === 'void' || R.isLocked(g.date))) return R.act.recView({ col: 'contributions', id: g.id });
+    R.openForm({ title: g.id ? 'Edit Foundation gift' : 'Record a Foundation gift', fields, values: g, col: 'contributions', onSave: v => {
       if (!v.memberId && !v.donorName) { R.toast('Choose a member or type the donor name', 'err'); return false; }
+      if (R.isLocked(v.date)) { R.toast('The books are closed for that date', 'err'); return false; }
       Object.assign(g, v);
       if (v.localAmount > 0 && v.accountId && !g.txId) { const t = R.upsert('transactions', { clubId: R.cid(), date: g.date, type: 'income', categoryId: 'cat4700', accountId: v.accountId, amount: v.localAmount, memberId: g.memberId, method: 'Cash', description: 'Foundation gift collected – ' + g.fund, receiptNo: nextReceipt() }); g.txId = t.id; }
       R.upsert('contributions', g);
@@ -78,15 +141,16 @@
         R.W(`<button class="btn primary" data-act="txForm" data-type="income"><i class="fa-solid fa-circle-plus"></i> Money in</button><button class="btn" data-act="txForm" data-type="expense"><i class="fa-solid fa-circle-minus"></i> Money out</button><button class="btn" data-act="txForm" data-type="transfer"><i class="fa-solid fa-right-left"></i> Transfer</button>`)) +
         R.tabs([['overview', '<i class="fa-solid fa-gauge"></i> Overview'], ['transactions', '<i class="fa-solid fa-book"></i> Cash book'], ['dues', '<i class="fa-solid fa-file-invoice-dollar"></i> Dues & billing'], ['giving', '<i class="fa-solid fa-hand-holding-heart"></i> Foundation giving'], ['budget', '<i class="fa-solid fa-scale-balanced"></i> Budget'], ['accounts', '<i class="fa-solid fa-building-columns"></i> Accounts & categories']], tab, 'finance');
       if (tab === 'transactions') {
-        const rows = tx.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
-        return top + `<div class="toolbar">${R.filterBox('#txT', 'Search description, member, ref…')}<button class="btn sm" data-act="txCSV"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div>` + R.table({ id: 'txT', rows, empty: 'No transactions in this Rotary year.', cols: [
-          { label: 'Date', f: t => R.fmtDate(t.date) }, { label: 'Description', f: t => `${E(t.description || '')}${t.memberId ? `<br><small class="muted">${E(R.memberName(t.memberId))}</small>` : ''}` },
+        const showVoid = !!R.prefs.showVoid, voids = R.byClubAll('transactions').filter(t => t.status === 'void' && R.inRY(t.date, y));
+        const rows = (showVoid ? tx.concat(voids) : tx).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+        return top + lockNote() + `<div class="toolbar">${R.filterBox('#txT', 'Search description, member, ref…')}<label class="chk"><input type="checkbox" data-change="toggleVoid" ${showVoid ? 'checked' : ''}> Show voided (${voids.length})</label><button class="btn sm" data-act="txCSV"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div>` + R.table({ id: 'txT', rows, empty: 'No transactions in this Rotary year.', cols: [
+          { label: 'Date', f: t => `${R.isLocked(t.date) ? '<i class="fa-solid fa-lock muted" title="Closed period"></i> ' : ''}${R.fmtDate(t.date)}` }, { label: 'Description', f: t => `${t.status === 'void' ? `<span class="badge b-red">VOID</span> <s>${E(t.description || '')}</s><br><small class="neg">${E(t.voidReason || '')} — ${E(t.voidedBy || '')}</small>` : E(t.description || '')}${t.memberId ? `<br><small class="muted">${E(R.memberName(t.memberId))}</small>` : ''}` },
           { label: 'Category', f: t => t.type === 'transfer' ? R.badge('Transfer', 'grey') : `<small>${E(cat(t.categoryId).code)} ${E(cat(t.categoryId).name)}</small>` },
           { label: 'Account', f: t => `<small>${E((R.get('accounts', t.accountId) || {}).name || '')}${t.type === 'transfer' ? ' → ' + E((R.get('accounts', t.toAccountId) || {}).name || '') : ''}</small>` },
           { label: 'Method / ref', f: t => `<small>${E(t.method || '')}<br>${E(t.receiptNo || t.ref || '')}</small>` },
           { label: 'In', num: 1, f: t => t.type === 'income' ? `<span class="pos">${R.money(t.amount)}</span>` : '' }, { label: 'Out', num: 1, f: t => t.type === 'expense' ? `<span class="neg">${R.money(t.amount)}</span>` : t.type === 'transfer' ? R.money(t.amount) : '' }],
           foot: `<tr><th colspan="5">Totals</th><th class="num">${R.money(R.sum(tx.filter(t => t.type === 'income'), t => t.amount))}</th><th class="num">${R.money(R.sum(tx.filter(t => t.type === 'expense'), t => t.amount))}</th><th></th></tr>`,
-          actions: t => `${t.type === 'income' ? `<button class="icon-btn" title="Receipt" data-act="receipt" data-id="${t.id}"><i class="fa-solid fa-receipt"></i></button>` : ''}${R.W(`<button class="icon-btn" data-act="txForm" data-id="${t.id}"><i class="fa-solid fa-pen"></i></button>`)}${R.D(`<button class="icon-btn danger" data-act="delTx" data-id="${t.id}"><i class="fa-solid fa-trash"></i></button>`)}` });
+          actions: t => moneyActs('transactions', t) });
       }
       if (tab === 'dues') {
         const inv = R.byClub('invoices').filter(i => i.year === y);
@@ -97,7 +161,8 @@
           <div class="toolbar">${R.W('<button class="btn gold" data-act="billDues"><i class="fa-solid fa-file-invoice-dollar"></i> Bill dues</button><button class="btn" data-act="addInvoice"><i class="fa-solid fa-plus"></i> Add a charge</button>')}<a class="btn" href="#/reports/dues"><i class="fa-solid fa-print"></i> Dues report</a><a class="btn" href="#/operations/bulletin"><i class="fa-brands fa-whatsapp"></i> Send reminders</a>${R.filterBox('#duesT')}</div>` +
           R.table({ id: 'duesT', rows, empty: 'No dues billed yet. Click “Bill dues”.', cols: [{ label: 'Member', f: r => `<a href="#" data-act="memberView" data-id="${r.m.id}">${E(r.m.firstName + ' ' + r.m.lastName)}</a> <small class="muted">${E(r.m.memberType || '')}</small>` }, { label: 'Billed', num: 1, f: r => R.money(r.d.billed) }, { label: 'Paid', num: 1, f: r => R.money(r.d.paid) }, { label: 'Balance', num: 1, f: r => r.d.balance > 0 ? `<b class="neg">${R.money(r.d.balance)}</b>` : R.money(r.d.balance) },
             { label: 'Status', f: r => !r.d.billed ? R.badge('Not billed', 'grey') : r.d.balance <= 0 ? R.badge('Paid', 'green') : r.d.paid > 0 ? R.badge('Part paid', 'orange') : R.badge('Unpaid', 'red') }],
-            actions: r => `${R.W(r.d.balance > 0 ? `<button class="btn sm" data-act="txForm" data-type="income" data-member="${r.m.id}" data-amount="${r.d.balance}"><i class="fa-solid fa-money-bill-wave"></i> Pay</button>` : '')}<button class="icon-btn" title="Statement" data-act="memberStatement" data-id="${r.m.id}"><i class="fa-solid fa-file-invoice"></i></button>` });
+            actions: r => `${R.W(r.d.balance > 0 ? `<button class="btn sm" data-act="txForm" data-type="income" data-member="${r.m.id}" data-amount="${r.d.balance}"><i class="fa-solid fa-money-bill-wave"></i> Pay</button>` : '')}<button class="icon-btn" title="Statement" data-act="memberStatement" data-id="${r.m.id}"><i class="fa-solid fa-file-invoice"></i></button>` }) +
+          `<details class="card charges"><summary><b><i class="fa-solid fa-list"></i> All charges this year (${inv.length})</b> <small class="muted">— open to view, void or check history</small></summary>${R.table({ rows: R.byClubAll('invoices').filter(i => i.year === y).sort((a, b) => b.date.localeCompare(a.date)), cols: [{ label: 'Date', f: i => R.fmtDate(i.date) }, { label: 'Member', f: i => E(R.memberName(i.memberId)) }, { label: 'Charge', f: i => i.status === 'void' ? `<span class="badge b-red">VOID</span> <s>${E(i.description)}</s><br><small class="neg">${E(i.voidReason || '')}</small>` : E(i.description) }, { label: 'Amount', num: 1, f: i => R.money(i.amount) }], actions: i => moneyActs('invoices', i) })}</details>`;
       }
       if (tab === 'giving') {
         const gs = R.byClub('contributions').filter(g => R.inRY(g.date, y)).sort((a, b) => b.date.localeCompare(a.date));
@@ -107,7 +172,7 @@
         const near = act.map(m => ({ m, t: R.memberTRFTotal(m.id) })).map(x => Object.assign(x, { to: 1000 - x.t % 1000 })).sort((a, b) => a.to - b.to).slice(0, 8);
         return top + `<div class="kpis small">${R.kpi('hand-holding-heart', 'Given this year', R.usd(tot), gs.length + ' gifts', 'cardinal')}${R.kpi('users', 'Donors', `${donors.size} / ${act.length}`, R.pct(donors.size, act.length) + '% of members', 'royal')}${R.kpi('chart-simple', 'Annual Fund per capita', R.usd(perCap), 'target US$100+', perCap >= 100 ? 'grass' : 'orange')}${R.kpi('syringe', 'PolioPlus', R.usd(R.sum(gs.filter(g => g.fund === 'PolioPlus'), g => g.amountUSD)), '', 'gold')}${R.kpi('medal', 'EREY club', erey ? 'Achieved' : 'Not yet', 'every member ≥ $25 & $100 per capita', erey ? 'grass' : 'sky')}</div>
           <div class="toolbar">${R.W('<button class="btn primary" data-act="giftForm"><i class="fa-solid fa-plus"></i> Record gift</button>')}<a class="btn" href="#/reports/giving"><i class="fa-solid fa-print"></i> Giving report</a></div>
-          <div class="grid2"><div>${R.table({ rows: gs, empty: 'No Foundation gifts recorded this year.', cols: [{ label: 'Date', f: g => R.fmtDate(g.date) }, { label: 'Donor', f: g => E(R.memberName(g.memberId) || g.donorName || '') }, { label: 'Fund', k: 'fund' }, { label: 'USD', num: 1, f: g => R.usd(g.amountUSD) }], actions: g => R.W(`<button class="icon-btn" data-act="giftForm" data-id="${g.id}"><i class="fa-solid fa-pen"></i></button>`) + R.D(`<button class="icon-btn danger" data-act="delGift" data-id="${g.id}"><i class="fa-solid fa-trash"></i></button>`) })}</div>
+          <div class="grid2"><div>${R.table({ rows: gs, empty: 'No Foundation gifts recorded this year.', cols: [{ label: 'Date', f: g => R.fmtDate(g.date) }, { label: 'Donor', f: g => E(R.memberName(g.memberId) || g.donorName || '') }, { label: 'Fund', k: 'fund' }, { label: 'USD', num: 1, f: g => R.usd(g.amountUSD) }], actions: g => moneyActs('contributions', g) })}</div>
           <div class="card"><h3><i class="fa-solid fa-award"></i> Closest to their next Paul Harris recognition</h3>${R.table({ rows: near, cols: [{ label: 'Member', f: x => E(x.m.firstName + ' ' + x.m.lastName) }, { label: 'Total', num: 1, f: x => R.usd(x.t) }, { label: 'Needs', num: 1, f: x => R.usd(x.to) }, { label: '', f: x => R.progress(1000 - x.to, 1000) }] })}<p class="muted small">Totals include “giving before using this app” from member profiles.</p></div></div>`;
       }
       if (tab === 'budget') {
@@ -121,7 +186,11 @@
           <tr class="tot"><td>Budgeted surplus / (deficit)</td><td class="num">${R.money(tI - tE)}</td><td colspan="3"></td></tr></tbody></table></div>${R.W('<button class="btn primary" data-act="saveBudget"><i class="fa-solid fa-floppy-disk"></i> Save budget</button>')}`;
       }
       if (tab === 'accounts') {
-        return top + `<div class="grid2"><div class="card"><div class="card-h"><h3>Bank, cash &amp; mobile money accounts</h3>${R.W('<button class="btn sm" data-act="accForm"><i class="fa-solid fa-plus"></i> Add</button>')}</div>${R.table({ rows: R.byClub('accounts'), cols: [{ label: 'Account', f: a => `<i class="fa-solid fa-${a.type === 'bank' ? 'building-columns' : a.type === 'mobile' ? 'mobile-screen' : 'wallet'}"></i> ${E(a.name)}<br><small class="muted">${E(a.number || '')}</small>` }, { label: 'Opening', num: 1, f: a => R.money(a.opening) }, { label: 'Balance now', num: 1, f: a => `<b>${R.money(R.accountBalance(a))}</b>` }], actions: a => R.W(`<button class="icon-btn" data-act="accForm" data-id="${a.id}"><i class="fa-solid fa-pen"></i></button>`) })}</div>
+        const c = R.club(), lk = c.lockedThrough;
+        return top + `<div class="card lock-card"><div class="card-h"><h3><i class="fa-solid fa-${lk ? 'lock' : 'lock-open'}"></i> Closing the books</h3><div>${['super_admin', 'district_admin', 'club_admin'].includes(R.role) ? `<button class="btn primary sm" data-act="closeBooks"><i class="fa-solid fa-lock"></i> Close the books…</button>` : ''}${lk && ['super_admin', 'district_admin'].includes(R.role) ? ` <button class="btn sm" data-act="reopenBooks"><i class="fa-solid fa-lock-open"></i> Reopen…</button>` : ''}</div></div>
+          <p>${lk ? `Books are <b>closed up to ${R.fmtDate(lk)}</b>${c.lockedBy ? ` (by ${E(c.lockedBy)})` : ''}. Payments, charges and Foundation gifts dated on or before then can’t be added, changed or voided.` : 'The books are open. After each month’s bank and Mobile Money reconciliation, a club admin should close that month so nothing in it can be changed.'}</p>
+          <p class="muted small"><i class="fa-solid fa-shield-halved"></i> Money records are never deleted — mistakes are <b>voided</b> with a reason, and every change is kept in the record’s history${R.mode === 'cloud' ? ', enforced by the database itself' : ''}.</p></div>
+          <div class="grid2"><div class="card"><div class="card-h"><h3>Bank, cash &amp; mobile money accounts</h3>${R.W('<button class="btn sm" data-act="accForm"><i class="fa-solid fa-plus"></i> Add</button>')}</div>${R.table({ rows: R.byClub('accounts'), cols: [{ label: 'Account', f: a => `<i class="fa-solid fa-${a.type === 'bank' ? 'building-columns' : a.type === 'mobile' ? 'mobile-screen' : 'wallet'}"></i> ${E(a.name)}<br><small class="muted">${E(a.number || '')}</small>` }, { label: 'Opening', num: 1, f: a => R.money(a.opening) }, { label: 'Balance now', num: 1, f: a => `<b>${R.money(R.accountBalance(a))}</b>` }], actions: a => R.W(`<button class="icon-btn" data-act="accForm" data-id="${a.id}"><i class="fa-solid fa-pen"></i></button>`) })}</div>
           <div class="card"><div class="card-h"><h3>Chart of accounts (categories)</h3>${R.W('<button class="btn sm" data-act="catForm"><i class="fa-solid fa-plus"></i> Add</button>')}</div>${R.table({ rows: cats(), cols: [{ label: 'Code', k: 'code' }, { label: 'Name', k: 'name' }, { label: 'Type', f: c => R.badge(c.type, c.type === 'income' ? 'green' : 'red') }], actions: c => !c.system ? R.W(`<button class="icon-btn" data-act="catForm" data-id="${c.id}"><i class="fa-solid fa-pen"></i></button>`) : '' })}</div></div>`;
       }
       // overview
@@ -135,10 +204,16 @@
         <div class="card"><h3>Spending by category</h3>${byCat(exp).map(([c, v]) => `<div class="mix-row"><span>${E(cat(c).name)}</span>${R.progress(v, tE, 'cardinal')}<b>${R.money(v)}</b></div>`).join('') || '<p class="muted">No spending yet.</p>'}</div></div>`;
     }
   };
-  R.act.delGift = d => R.confirm('Delete this gift record?', () => { R.remove('contributions', d.id); R.render(); });
+  function moneyActs(col, o) {
+    const locked = R.isLocked(o.date, o.clubId), dead = o.status === 'void' || locked;
+    const editAct = { transactions: 'txForm', contributions: 'giftForm', invoices: 'addInvoice' }[col];
+    return `${col === 'transactions' && o.type === 'income' && o.status !== 'void' ? `<button class="icon-btn" title="Receipt" data-act="receipt" data-id="${o.id}"><i class="fa-solid fa-receipt"></i></button>` : ''}<button class="icon-btn" title="Details & history" data-act="recView" data-col="${col}" data-id="${o.id}"><i class="fa-solid fa-clock-rotate-left"></i></button>${!dead ? R.W(`<button class="icon-btn" title="Edit" data-act="${editAct}" data-id="${o.id}"><i class="fa-solid fa-pen"></i></button><button class="icon-btn danger" title="Void" data-act="voidRec" data-col="${col}" data-id="${o.id}"><i class="fa-solid fa-ban"></i></button>`) : ''}`;
+  }
+  const lockNote = () => R.lockDate() ? `<p class="muted small"><i class="fa-solid fa-lock"></i> Books closed up to <b>${R.fmtDate(R.lockDate())}</b> — earlier entries are read-only.</p>` : '';
+  R.act.toggleVoid = (d, el) => { R.prefs.showVoid = el.checked; R.savePrefs(); R.render(); };
   R.act.txCSV = () => { const tx = R.yearTx().sort((a, b) => a.date.localeCompare(b.date)); R.csv(`cashbook-${R.year()}.csv`, [['Date', 'Type', 'Code', 'Category', 'Description', 'Member', 'Account', 'Method', 'Receipt/Ref', 'In', 'Out'], ...tx.map(t => [t.date, t.type, cat(t.categoryId).code, cat(t.categoryId).name, t.description, R.memberName(t.memberId), (R.get('accounts', t.accountId) || {}).name, t.method, t.receiptNo || t.ref, t.type === 'income' ? t.amount : '', t.type !== 'income' ? t.amount : ''])]); };
   R.act.saveBudget = () => { const y = R.year(); document.querySelectorAll('.bud-in').forEach(i => { const b = R.byClub('budgets').find(x => x.year === y && x.categoryId === i.dataset.cat) || { clubId: R.cid(), year: y, categoryId: i.dataset.cat }; const v = R.num(i.value); if (v !== (b.amount || 0)) { b.amount = v; R.upsert('budgets', b, { noAudit: true }); } }); R.log('Updated budget', y, R.cid()); R.toast('Budget saved'); R.render(); };
-  R.act.accForm = d => { const a = R.get('accounts', d.id) || { clubId: R.cid(), type: 'bank', opening: 0 }; R.openForm({ title: a.id ? 'Edit account' : 'Add account', values: a, fields: [{ k: 'name', label: 'Account name', req: 1 }, { k: 'type', label: 'Type', type: 'select', options: [['bank', 'Bank'], ['mobile', 'Mobile money'], ['cash', 'Cash'], ['other', 'Other']], blank: false }, { k: 'number', label: 'Account / phone number' }, { k: 'opening', label: 'Opening balance (start of using the app)', type: 'number' }, { k: 'signatories', label: 'Signatories', type: 'textarea' }], onSave: v => { R.upsert('accounts', Object.assign(a, v)); } }); };
+  R.act.accForm = d => { const a = R.get('accounts', d.id) || { clubId: R.cid(), type: 'bank', opening: 0 }; R.openForm({ title: a.id ? 'Edit account' : 'Add account', col: 'accounts', values: a, fields: [{ k: 'name', label: 'Account name', req: 1 }, { k: 'type', label: 'Type', type: 'select', options: [['bank', 'Bank'], ['mobile', 'Mobile money'], ['cash', 'Cash'], ['other', 'Other']], blank: false }, { k: 'number', label: 'Account / phone number' }, { k: 'opening', label: 'Opening balance (start of using the app)', type: 'number' }, { k: 'signatories', label: 'Signatories', type: 'textarea' }], onSave: v => { R.upsert('accounts', Object.assign(a, v)); } }); };
   R.act.catForm = d => { const c = R.get('categories', d.id) || { clubId: R.cid() }; R.openForm({ title: c.id ? 'Edit category' : 'Add category', values: c, fields: [{ k: 'code', label: 'Code', req: 1, ph: 'e.g. 4350' }, { k: 'name', label: 'Name', req: 1 }, { k: 'type', label: 'Type', type: 'select', options: ['income', 'expense'], req: 1 }], onSave: v => { R.upsert('categories', Object.assign(c, v)); } }); };
 
   /* ========== REPORTS ========== */

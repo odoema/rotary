@@ -58,6 +58,13 @@ create trigger records_touch before insert or update on public.records
   for each row execute function public.touch_record();
 
 -- ---------- permission helpers (security definer = can read user_roles) ----------
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$ select role from public.user_roles where user_id = auth.uid() $$;
+create or replace function public.my_district() returns text
+language sql stable security definer set search_path = public as $$ select district_id from public.user_roles where user_id = auth.uid() $$;
+create or replace function public.my_club() returns text
+language sql stable security definer set search_path = public as $$ select club_id from public.user_roles where user_id = auth.uid() $$;
+
 create or replace function public.can_read(c text, d text, col text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (
@@ -110,14 +117,19 @@ drop policy if exists records_insert on public.records;
 drop policy if exists records_update on public.records;
 drop policy if exists records_delete on public.records;
 create policy records_select on public.records for select to authenticated
-  using (public.can_read(club_id, district_id, collection));
+  using (public.can_read(club_id, district_id, collection)
+         -- "Officers only" documents are hidden from view-only members
+         and not (collection = 'docs' and data->>'access' = 'Officers only' and public.my_role() = 'member'));
 create policy records_insert on public.records for insert to authenticated
   with check (public.can_write(club_id, district_id, collection));
 create policy records_update on public.records for update to authenticated
   using (public.can_write(club_id, district_id, collection))
   with check (public.can_write(club_id, district_id, collection));
 create policy records_delete on public.records for delete to authenticated
-  using (public.can_delete(club_id, district_id, collection));
+  using (public.can_delete(club_id, district_id, collection)
+         -- money is never deleted (it is voided instead) — except practice TEST data
+         and (collection not in ('transactions','invoices','contributions')
+              or coalesce(data->>'sample', 'false') = 'true'));
 
 -- ---------- row-level security: user_roles ----------
 alter table public.user_roles enable row level security;
@@ -195,6 +207,100 @@ begin
    where user_id = target;
 end $$;
 
+-- =====================================================================
+--  TRUST RULES (v2): tamper-proof history, closed books, no silent edits
+-- =====================================================================
+
+-- every change and deletion is copied here by the database itself;
+-- nobody (not even admins in the app) can edit or delete this history
+create table if not exists public.record_history (
+  id               bigserial primary key,
+  record_id        text not null,
+  collection       text,
+  club_id          text,
+  district_id      text,
+  action           text not null,          -- 'update' | 'delete'
+  old_data         jsonb,
+  new_data         jsonb,
+  changed_by       uuid default auth.uid(),
+  changed_by_email text,
+  changed_at       timestamptz not null default now()
+);
+create index if not exists record_history_record_idx on public.record_history (record_id);
+create index if not exists record_history_club_idx   on public.record_history (club_id);
+alter table public.record_history enable row level security;
+drop policy if exists history_select on public.record_history;
+create policy history_select on public.record_history for select to authenticated using (
+  public.my_role() in ('super_admin','district_admin','club_admin','club_officer')
+  and public.can_read(club_id, district_id, collection));
+revoke all on public.record_history from anon, authenticated;
+grant select on public.record_history to authenticated;
+
+create or replace function public.log_record_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare who text := (select email from public.user_roles where user_id = auth.uid());
+begin
+  if tg_op = 'UPDATE' then
+    if old.data is distinct from new.data and old.collection <> 'audit' then
+      insert into public.record_history (record_id, collection, club_id, district_id, action, old_data, new_data, changed_by, changed_by_email)
+      values (new.id, new.collection, new.club_id, new.district_id, 'update', old.data, new.data, auth.uid(), who);
+    end if;
+    return new;
+  elsif tg_op = 'DELETE' then
+    if old.collection <> 'audit' then
+      insert into public.record_history (record_id, collection, club_id, district_id, action, old_data, new_data, changed_by, changed_by_email)
+      values (old.id, old.collection, old.club_id, old.district_id, 'delete', old.data, null, auth.uid(), who);
+    end if;
+    return old;
+  end if;
+  return null;
+end $$;
+drop trigger if exists records_history on public.records;
+create trigger records_history after update or delete on public.records
+  for each row execute function public.log_record_change();
+
+-- guard rules for money and closed books (errors use code 42501 so the app
+-- shows them as "refused" instead of retrying)
+create or replace function public.guard_record() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r text := public.my_role(); lock_old text; lock_new text; lockd text;
+begin
+  -- closing / reopening the books
+  if new.collection = 'clubs' and tg_op = 'UPDATE' then
+    lock_old := coalesce(old.data->>'lockedThrough', '');
+    lock_new := coalesce(new.data->>'lockedThrough', '');
+    if lock_new is distinct from lock_old then
+      if coalesce(r, '') not in ('super_admin','district_admin','club_admin') then
+        raise exception using errcode = '42501', message = 'Only a club admin can close the books';
+      end if;
+      if lock_new < lock_old and r not in ('super_admin','district_admin') then
+        raise exception using errcode = '42501', message = 'Only a district admin can reopen closed books';
+      end if;
+    end if;
+  end if;
+  -- money records (practice TEST data is exempt)
+  if new.collection in ('transactions','invoices','contributions')
+     and coalesce(new.data->>'sample', 'false') <> 'true' then
+    select data->>'lockedThrough' into lockd from public.records where id = new.club_id and collection = 'clubs';
+    lockd := nullif(lockd, '');
+    if tg_op = 'UPDATE' then
+      if old.data->>'status' = 'void' then
+        raise exception using errcode = '42501', message = 'This record was voided and can no longer be changed';
+      end if;
+      if lockd is not null and (old.data->>'date') <= lockd then
+        raise exception using errcode = '42501', message = format('The books are closed up to %s, so this record cannot be changed', lockd);
+      end if;
+    end if;
+    if lockd is not null and (new.data->>'date') <= lockd then
+      raise exception using errcode = '42501', message = format('The books are closed up to %s. Use a later date', lockd);
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists records_guard on public.records;
+create trigger records_guard before insert or update on public.records
+  for each row execute function public.guard_record();
+
 -- ---------- privileges ----------
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.records to authenticated;
@@ -220,7 +326,9 @@ drop policy if exists "rcm docs insert" on storage.objects;
 drop policy if exists "rcm docs update" on storage.objects;
 drop policy if exists "rcm docs delete" on storage.objects;
 create policy "rcm docs read" on storage.objects for select to authenticated using (
-  bucket_id = 'documents' and public.can_read((storage.foldername(name))[1], public.club_district((storage.foldername(name))[1]), 'docs'));
+  bucket_id = 'documents' and public.can_read((storage.foldername(name))[1], public.club_district((storage.foldername(name))[1]), 'docs')
+  -- files in a club's "officers" folder are hidden from view-only members
+  and not ((storage.foldername(name))[2] = 'officers' and public.my_role() = 'member'));
 create policy "rcm docs insert" on storage.objects for insert to authenticated with check (
   bucket_id = 'documents' and public.can_write((storage.foldername(name))[1], public.club_district((storage.foldername(name))[1]), 'docs'));
 create policy "rcm docs update" on storage.objects for update to authenticated using (

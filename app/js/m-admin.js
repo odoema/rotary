@@ -44,7 +44,7 @@
     } }] });
   R.act.docOpen = async d => { const doc = R.get('docs', d.id); try { const b = await R.fileGet(doc); if (!b) throw new Error('File not found on this device'); const u = URL.createObjectURL(b); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { R.toast(e.message, 'err'); } };
   R.act.docDown = async d => { const doc = R.get('docs', d.id); try { const b = await R.fileGet(doc); if (!b) throw new Error('File not found on this device'); R.download(doc.fileName, b); } catch (e) { R.toast(e.message, 'err'); } };
-  R.act.docEdit = d => { const doc = R.get('docs', d.id); R.openForm({ title: 'Document details', fields: docFields(), values: doc, onSave: v => { if (!v.title) v.title = doc.title; R.upsert('docs', Object.assign(doc, v)); } }); };
+  R.act.docEdit = d => { const doc = R.get('docs', d.id); R.openForm({ title: 'Document details', col: 'docs', fields: docFields(), values: doc, onSave: async v => { if (!v.title) v.title = doc.title; Object.assign(doc, v); try { await R.fileMove(doc); } catch (e) { R.toast('Could not change file privacy: ' + e.message, 'err'); return false; } R.upsert('docs', doc); } }); };
   R.act.docDel = d => { const doc = R.get('docs', d.id); R.confirm(`Delete <b>${E(doc.title)}</b> permanently?`, async () => { await R.fileDel(doc); R.remove('docs', doc.id); R.render(); }); };
 
   /* ---------- templates & generators ---------- */
@@ -119,7 +119,29 @@
   R.modules.settings = {
     title: 'Settings', needsClub: false,
     render: (tab = 'general') => {
-      const top = R.head('Settings', 'Cloud connection, backups, data and preferences.') + R.tabs([['general', '<i class="fa-solid fa-sliders"></i> General'], ['cloud', '<i class="fa-solid fa-cloud"></i> Cloud & logins'], ['data', '<i class="fa-solid fa-database"></i> Backup & data'], ['about', '<i class="fa-solid fa-circle-info"></i> About']], tab, 'settings');
+      const top = R.head('Settings', 'Cloud connection, backups, data and preferences.') + R.tabs([['general', '<i class="fa-solid fa-sliders"></i> General'], ['cloud', '<i class="fa-solid fa-cloud"></i> Cloud & logins'], ['data', '<i class="fa-solid fa-database"></i> Backup & data'], ['privacy', '<i class="fa-solid fa-user-shield"></i> Privacy & consent'], ['recovery', '<i class="fa-solid fa-trash-arrow-up"></i> Recover deleted'], ['about', '<i class="fa-solid fa-circle-info"></i> About']], tab, 'settings');
+      if (tab === 'privacy') {
+        if (!R.club()) return top + R.needClub();
+        const c = R.club(), act = R.byClub('members').filter(R.isActive), withC = act.filter(m => m.consentDate);
+        return top + `<div class="grid2"><div class="card"><h3><i class="fa-solid fa-file-shield"></i> ${E(c.name)} privacy notice</h3><p class="muted small">Share this with every member (e.g. at induction and on WhatsApp). Placeholders in {BRACES} are filled in automatically. This is a starting template, not legal advice — have it reviewed by a member with legal expertise.</p>
+            <textarea id="privText" rows="18" class="mono" ${R.can('write') ? '' : 'readonly'}>${E(c.privacyNotice || R.DEFAULT_PRIVACY)}</textarea>
+            <div class="card-acts">${R.W('<button class="btn primary" data-act="savePrivacy"><i class="fa-solid fa-floppy-disk"></i> Save notice</button>')}<button class="btn" data-act="printPrivacy"><i class="fa-solid fa-print"></i> Print notice</button><button class="btn" data-act="printConsent"><i class="fa-solid fa-file-signature"></i> Print consent form</button></div></div>
+          <div class="card"><h3><i class="fa-solid fa-scale-balanced"></i> Your duties under the Data Protection and Privacy Act, 2019</h3>
+            <div class="kpis small">${R.kpi('user-check', 'Consent recorded', `${withC.length} / ${act.length}`, R.pct(withC.length, act.length) + '% of active members', withC.length === act.length ? 'grass' : 'orange')}</div>
+            <ul class="steps-list small"><li><b>Consent & purpose:</b> collect only what the club needs, tell members why (the notice), and record their consent in each profile.</li>
+            <li><b>Access:</b> any member can ask what you hold — use <b>Data report</b> on their profile.</li><li><b>Correction:</b> update the profile and the change is kept in history.</li>
+            <li><b>Erasure:</b> use <b>Erase data</b> on the profile; money records stay balanced but anonymised.</li>
+            <li><b>Security:</b> only give officers the role they need (Users &amp; access); national ID numbers are masked for non-admins; “Officers only” documents are hidden from members by the database.</li>
+            <li><b>Breaches:</b> if data is lost or exposed, inform the Personal Data Protection Office and affected members promptly.</li>
+            <li><b>Registration:</b> organisations processing personal data may need to register with the Personal Data Protection Office (PDPO) — the district can register on behalf of its clubs.</li></ul>
+            ${act.length - withC.length ? `<h4>Members without consent</h4><p class="small">${act.filter(m => !m.consentDate).map(m => `<a href="#" data-act="memberForm" data-id="${m.id}">${E(m.firstName + ' ' + m.lastName)}</a>`).join(', ')}</p>` : ''}</div></div>`;
+      }
+      if (tab === 'recovery') {
+        if (R.mode !== 'cloud') return top + `<div class="empty big"><i class="fa-solid fa-trash-arrow-up"></i><h3>Available with the cloud</h3><p>In cloud mode the database keeps a tamper-proof copy of every change and deletion, so admins can restore anything deleted by mistake.</p></div>`;
+        if (!R.can('admin') && R.role !== 'club_admin') return top + `<div class="empty"><p>Only admins can recover deleted records.</p></div>`;
+        setTimeout(loadDeleted, 10);
+        return top + `<div class="card"><h3><i class="fa-solid fa-trash-arrow-up"></i> Recently deleted</h3><p class="muted small">Every deletion is kept by the database. Restore anything removed by mistake (TEST data removals are listed too).</p><div id="delBox"><p class="muted">Loading…</p></div></div>`;
+      }
       const cfg = R.cfg();
       if (tab === 'cloud') return top + `<div class="grid2"><div class="card"><h3>Connection status</h3>
           ${R.mode === 'cloud' ? `<p class="ok-line"><i class="fa-solid fa-circle-check"></i> Connected to <b>${E(cfg.url.replace(/^https?:\/\//, ''))}</b> as <b>${E(R.user ? R.user.email : '')}</b> (${E(R.ROLES[R.role])}).</p><p>${R.pending() ? R.pending() + ' change(s) waiting to save.' : 'Everything is saved.'}</p>
@@ -173,8 +195,8 @@
   };
   R.act.exportAll = async () => {
     const out = { app: 'rotary-club-manager', version: 1, exportedAt: new Date().toISOString(), mode: R.mode, state: R.state, files: {} };
-    if (document.getElementById('bkDocs').checked) for (const d of R.state.docs) { try { const b = await R.fileGet(d); if (b) out.files[d.id] = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } catch (e) { } }
-    R.download(`rotary-club-manager-backup-${R.today()}.json`, JSON.stringify(out), 'application/json'); R.log('Downloaded backup', ''); R.toast('Backup downloaded');
+    if ((document.getElementById('bkDocs') || { checked: true }).checked) for (const d of R.state.docs) { try { const b = await R.fileGet(d); if (b) out.files[d.id] = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } catch (e) { } }
+    R.download(`rotary-club-manager-backup-${R.today()}.json`, JSON.stringify(out), 'application/json'); R.log('Downloaded backup', ''); R.prefs.lastBackup = new Date().toISOString(); R.savePrefs(); R.toast('Backup downloaded — store it somewhere safe'); R.render();
   };
   R.act.importAll = async () => {
     const f = document.getElementById('bkFile').files[0]; if (!f) return R.toast('Choose a backup file', 'err');
@@ -204,4 +226,28 @@
     }, 'Remove TEST data');
   };
   R.act.resetAll = () => R.confirm('Erase ALL clubs, members, money records and documents stored on this device? Download a backup first if unsure.', () => { localStorage.removeItem('rcm_state_v1'); indexedDB.deleteDatabase('rcm_files'); localStorage.removeItem('rcm_prefs_v1'); location.hash = ''; location.reload(); }, 'Erase everything');
+
+  /* ---------- privacy notice & consent form ---------- */
+  const fillNotice = t => { const c = R.club(), d = R.district(); return t.replace(/\{CLUB\}/g, c.name).replace(/\{DISTRICT\}/g, d ? d.number : '').replace(/\{SECRETARY\}/g, officerOf('Secretary') || 'the Club Secretary').replace(/\{EMAIL\}/g, c.email || ''); };
+  R.act.savePrivacy = () => { const c = R.club(); c.privacyNotice = document.getElementById('privText').value; R.upsert('clubs', c); R.toast('Privacy notice saved'); };
+  R.act.printPrivacy = () => R.printDoc('Privacy notice', `<div class="pre">${E(fillNotice(document.getElementById('privText').value))}</div>`);
+  R.act.printConsent = () => R.printDoc('Member data consent form', `<p>I have read the club’s privacy notice and agree that <b>${E(R.club().name)}</b> may keep and use my personal data as described. Please tick what you agree to:</p>
+    <table class="kv form-doc">${R.CONSENT_SCOPES.map(s => `<tr><th>☐</th><td>${E(s)}</td></tr>`).join('')}</table>
+    <table class="kv form-doc"><tr><th>Full name</th><td></td></tr><tr><th>Phone / email</th><td></td></tr><tr><th>Signature</th><td></td></tr><tr><th>Date</th><td></td></tr></table>
+    <p class="muted small">You can withdraw consent for optional uses, or ask to see, correct or erase your data, at any time by contacting the Club Secretary.</p>${''}<div class="sign"><div>Received by (Secretary)</div><div>Date entered in Club Manager</div></div>`);
+
+  /* ---------- recover deleted records (cloud history) ---------- */
+  async function loadDeleted() {
+    const box = document.getElementById('delBox'); if (!box) return;
+    const { data, error } = await R.sb.from('record_history').select('id,record_id,collection,old_data,changed_by_email,changed_at').eq('action', 'delete').order('changed_at', { ascending: false }).limit(200);
+    if (error) { box.innerHTML = `<p class="muted">Not available yet: ${E(error.message)}. Re-run the latest database script.</p>`; return; }
+    const rows = data.filter(h => !R.get(h.collection, h.record_id) && h.collection !== 'audit');
+    R._deleted = rows;
+    box.innerHTML = R.table({ rows, empty: 'Nothing has been deleted.', cols: [{ label: 'Deleted', f: h => new Date(h.changed_at).toLocaleString('en-GB') }, { label: 'By', f: h => E(h.changed_by_email || '') }, { label: 'Type', f: h => E(h.collection) }, { label: 'Item', f: h => { const o = h.old_data || {}; return `${o.sample ? '<span class="badge b-test">TEST</span> ' : ''}${E(o.title || o.name || (o.firstName ? o.firstName + ' ' + (o.lastName || '') : '') || o.description || o.fund || h.record_id)}`; } }],
+      actions: h => `<button class="btn sm" data-act="restoreDeleted" data-id="${h.id}"><i class="fa-solid fa-rotate-left"></i> Restore</button>` });
+  }
+  R.act.restoreDeleted = d => { const h = R._deleted.find(x => String(x.id) === d.id); if (!h) return; R.confirm(`Restore this ${E(h.collection.replace(/s$/, ''))}?`, () => { const o = Object.assign({}, h.old_data, { id: h.record_id }); if (!R.get(h.collection, o.id)) { R.upsert(h.collection, o, { noAudit: true }); R.log('Restored deleted ' + h.collection.replace(/s$/, ''), o.title || o.name || o.description || '', o.clubId); } R.toast('Restored'); setTimeout(loadDeleted, 600); }, 'Restore'); };
+
+  /* ---------- backup reminder for admins ---------- */
+  R.backupDue = () => R.can('delete') && R.state.clubs.some(c => !c.sample) && (!R.prefs.lastBackup || (Date.now() - new Date(R.prefs.lastBackup)) > 7 * 864e5);
 })();

@@ -31,6 +31,24 @@
     fellowship: ['Fellowship', '#D41367'], training: ['Training', '#901F93'], district: ['District event', '#00A2E0'], ri: ['Rotary International', '#F7A81B'],
     deadline: ['Deadline', '#E02927'], theme: ['Monthly theme', '#657F99'], other: ['Other', '#54565A']
   };
+  R.CONSENT_SCOPES = ['Club records & Rotary International reporting', 'Contact by phone, WhatsApp, SMS & email', 'Listing in the club directory shared with members', 'Birthday & anniversary greetings in the bulletin', 'Photos in club social media & publicity'];
+  R.DEFAULT_PRIVACY = `PRIVACY NOTICE — {CLUB}
+
+1. Who we are. {CLUB} is a Rotary club in Rotary International District {DISTRICT}. The club is the data controller for the personal data described here.
+
+2. What we collect. Name, contact details (phone, email, address), date of birth, profession and classification, membership history, meeting attendance, dues and payments, Foundation giving, and, where you choose, emergency contacts and photographs.
+
+3. Why we collect it. To run the club: membership records, communication, meetings, accounting and receipts, reporting to Rotary International and the district, service projects, and fellowship (for example birthday greetings).
+
+4. Legal basis. Your consent and the club's legitimate need to administer membership and keep proper financial records, in line with the Data Protection and Privacy Act, 2019 (Uganda).
+
+5. Who can see it. Club officers who need it for their role, the district (summary reports), and Rotary International. We never sell your data. Data is stored securely with access controls.
+
+6. How long we keep it. While you are a member, then up to 7 years for financial records as required for accounting, after which personal details are erased or anonymised.
+
+7. Your rights. You may ask to see your data, correct it, withdraw consent for optional uses, or ask for your personal data to be erased (financial records may be kept anonymised). Contact the Club Secretary.
+
+8. Contact. Club Secretary: {SECRETARY} · {EMAIL}`;
   R.CURRENCIES = ['UGX', 'USD', 'KES', 'TZS', 'RWF', 'EUR', 'GBP', 'ZAR', 'NGN', 'GHS', 'INR'];
 
   /* ---------- chart of accounts ---------- */

@@ -85,6 +85,7 @@
       const theme = R.cycleFor(y).find(e => e.cat === 'theme' && e.date.slice(0, 7) === today.slice(0, 7));
       return `${R.head(`${E(c.name)}`, `${E(c.type)} · District ${E((R.district() || {}).number || '—')} · Rotary year ${y}${theme ? ' · <b>' + E(theme.title.replace('Theme month: ', '')) + '</b>' : ''}`,
         R.W(`<button class="btn primary" data-act="memberForm"><i class="fa-solid fa-user-plus"></i> Add member</button><button class="btn" data-act="meetingForm"><i class="fa-solid fa-clipboard-check"></i> Record meeting</button><button class="btn" data-act="txForm" data-type="income"><i class="fa-solid fa-plus"></i> Record payment</button>`))}
+      ${R.backupDue && R.backupDue() ? `<div class="note backup-note"><i class="fa-solid fa-shield-halved"></i> <b>Weekly backup due.</b> ${R.prefs.lastBackup ? 'Last backup on this device: ' + R.fmtDate(R.prefs.lastBackup.slice(0, 10)) + '.' : 'No backup has been downloaded on this device yet.'} Keep a copy off-line in case anything goes wrong. <button class="btn sm primary" data-act="exportAll"><i class="fa-solid fa-download"></i> Download backup now</button></div>` : ''}
       <div class="kpis">
         ${R.kpi('users', 'Active members', act.length, `${newM} new · ${left} left this year`, 'royal', '#/members')}
         ${R.kpi('clipboard-check', 'Average attendance', R.clubAttendance() + '%', `${R.clubMeetings().length} meetings this year`, 'cranberry', '#/meetings')}
@@ -134,14 +135,17 @@
   ];
   R.act.clubForm = d => {
     const c = R.get('clubs', d.id) || {};
-    R.openForm({ title: c.id ? 'Edit club' : 'Register a club', wide: 1, fields: clubFields(), values: c, onSave: v => {
+    R.openForm({ title: c.id ? 'Edit club' : 'Register a club', wide: 1, col: 'clubs', fields: clubFields(), values: c, onSave: v => {
       const o = R.upsert('clubs', Object.assign(c, v)); R.setupClub(o);
       if (!c.createdAt || !R.prefs.activeClubId) { R.prefs.activeClubId = o.id; R.savePrefs(); }
       R.toast(c.id ? 'Club saved' : 'Club registered — default accounts and leadership roles created');
     } });
   };
   R.act.useClub = d => { R.prefs.activeClubId = d.id; R.savePrefs(); location.hash = '#/dashboard'; R.render(); };
-  R.act.delClub = d => { const c = R.get('clubs', d.id); R.confirm(`Delete <b>${E(c.name)}</b> and ALL its members, meetings, money records and documents? This cannot be undone.`, () => {
+  R.act.delClub = d => { const c = R.get('clubs', d.id);
+    const money = R.MONEY.reduce((n, col) => n + R.byClubAll(col, c.id).filter(x => !x.sample).length, 0);
+    if (money && !c.sample) return R.modal({ title: 'This club has financial records', body: `<p><b>${E(c.name)}</b> has ${money} payment, charge or gift records. Financial records are never deleted, so the club can’t be removed.</p><p>If the club has closed, edit it and set its <b>Status</b> to “Terminated”. Its history stays available for audits and district reports.</p>`, actions: [{ label: 'Close' }, { label: 'Edit club', cls: 'primary', onClick: () => { setTimeout(() => R.act.clubForm({ id: c.id }), 10); } }] });
+    R.confirm(`Delete <b>${E(c.name)}</b> and ALL its members, meetings, money records and documents? This cannot be undone.`, () => {
     R.COLS.forEach(col => { if (col !== 'clubs' && col !== 'audit') R.all(col).filter(x => x.clubId === c.id).forEach(x => R.remove(col, x.id, { noAudit: true })); });
     R.remove('clubs', c.id); if (R.prefs.activeClubId === c.id) { R.prefs.activeClubId = (R.state.clubs[0] || {}).id; R.savePrefs(); } R.render(); }); };
   R.modules.clubs = {
@@ -163,7 +167,7 @@
   /* ========== DISTRICTS ========== */
   const distFields = [{ k: 'number', label: 'District number', req: 1, ph: 'e.g. 9213' }, { k: 'country', label: 'Country / countries', req: 1 }, { k: 'region', label: 'Region' },
     { k: 'governor', label: 'District Governor (current)' }, { k: 'governorYear', label: 'Governor’s Rotary year', type: 'select', options: () => R.ryList() }, { k: 'website', label: 'Website' }, { k: 'notes', label: 'Notes', type: 'textarea' }];
-  R.act.distForm = d => { const o = R.get('districts', d.id) || {}; R.openForm({ title: o.id ? 'Edit district' : 'Add district', fields: distFields, values: o, onSave: v => { if (!o.id) { const cand = 'd' + v.number.replace(/\D/g, ''); o.id = cand.length > 1 && !R.get('districts', cand) ? cand : R.uid(); } o.name = 'Rotary International District ' + v.number; R.upsert('districts', Object.assign(o, v)); } }); };
+  R.act.distForm = d => { const o = R.get('districts', d.id) || {}; R.openForm({ title: o.id ? 'Edit district' : 'Add district', col: 'districts', fields: distFields, values: o, onSave: v => { if (!o.id) { const cand = 'd' + v.number.replace(/\D/g, ''); o.id = cand.length > 1 && !R.get('districts', cand) ? cand : R.uid(); } o.name = 'Rotary International District ' + v.number; R.upsert('districts', Object.assign(o, v)); } }); };
   R.modules.districts = {
     title: 'Districts', needsClub: false,
     render: () => {
@@ -204,17 +208,27 @@
     { k: 'phf', label: 'Paul Harris recognition', type: 'select', options: ['', 'PHF', 'PHF+1', 'PHF+2', 'PHF+3', 'PHF+4', 'PHF+5', 'PHF+6', 'PHF+7', 'PHF+8', 'Major Donor', 'Arch Klumph Society'] },
     { k: 'trfPrior', label: 'Foundation giving before using this app (USD)', type: 'number', min: 0, help: 'Used for Paul Harris Fellow progress.' },
     { k: 'otherClubs', label: 'Other Rotary/Rotaract membership', ph: 'e.g. dual Rotaract member' }, { k: 'leftDate', label: 'Date left (if resigned/terminated)', type: 'date' },
-    { k: 'skills', label: 'Skills & interests', type: 'textarea', ph: 'Skills to offer projects, fellowships, languages…' }, { k: 'notes', label: 'Notes', type: 'textarea' }
+    { k: 'skills', label: 'Skills & interests', type: 'textarea', ph: 'Skills to offer projects, fellowships, languages…' }, { k: 'notes', label: 'Notes', type: 'textarea' },
+    { type: 'section', label: 'Data protection & consent (Uganda DPPA 2019)' },
+    { k: 'consentDate', label: 'Date consent was given', type: 'date', help: 'Record when the member agreed to the club’s privacy notice.' },
+    { k: 'consentMethod', label: 'How consent was given', type: 'select', options: ['Signed consent form', 'Email / WhatsApp message', 'Online form', 'Verbal at a meeting (minuted)'] },
+    { k: 'consentScopes', label: 'The member agrees to', type: 'checks', options: R.CONSENT_SCOPES }
   ];
   R.act.memberForm = d => {
     const m = R.get('members', d.id) || { clubId: R.cid(), status: d.status || 'Active', joinDate: R.today() };
-    R.openForm({ title: m.id ? 'Edit member' : 'Register a member', wide: 1, fields: memberFields(), values: m, onSave: v => {
+    R.openForm({ title: m.id ? 'Edit member' : 'Register a member', wide: 1, col: 'members', fields: memberFields(), values: m, onSave: v => {
       const was = m.status; R.upsert('members', Object.assign(m, v));
       if (was !== v.status && ['Resigned', 'Terminated'].includes(v.status) && !v.leftDate) { m.leftDate = R.today(); R.upsert('members', m, { noAudit: true }); }
       R.toast('Member saved');
     } });
   };
-  R.act.delMember = d => { const m = R.get('members', d.id); R.confirm(`Delete <b>${E(m.firstName + ' ' + m.lastName)}</b>? Their payments stay in the books. Tip: set status to “Resigned” instead to keep history.`, () => { R.remove('members', m.id); R.render(); }); };
+  R.act.delMember = d => {
+    const m = R.get('members', d.id);
+    const linked = R.MONEY.reduce((n, col) => n + (R.state[col] || []).filter(x => x.memberId === m.id).length, 0) + R.all('meetings').filter(x => (x.attendees || []).includes(m.id)).length;
+    if (linked && !m.sample) return R.modal({ title: 'Keep this member’s history', body: `<p><b>${E(m.firstName + ' ' + m.lastName)}</b> is linked to ${linked} payments, gifts or meeting records, so deleting would break the books and attendance history.</p><ul><li>If they left the club, set their status to <b>Resigned</b> or <b>Terminated</b>.</li><li>If they asked for their personal data to be removed (Data Protection and Privacy Act), use <b>Erase personal data</b>: their name and contacts are removed but the money records stay balanced.</li></ul>`,
+      actions: [{ label: 'Cancel' }, { label: '<i class="fa-solid fa-user-slash"></i> Erase personal data…', cls: 'danger', onClick: () => { setTimeout(() => R.act.memberErase({ id: m.id }), 10); } }, { label: 'Edit status', cls: 'primary', onClick: () => { setTimeout(() => R.act.memberForm({ id: m.id }), 10); } }] });
+    R.confirm(`Delete <b>${E(m.firstName + ' ' + m.lastName)}</b>? They have no payments or attendance yet, so nothing else is affected.`, () => { R.remove('members', m.id); R.render(); });
+  };
   R.act.memberView = d => {
     const m = R.get('members', d.id); if (!m) return; const y = R.year();
     const at = R.attendance(m.id), du = R.memberDues(m.id), trf = R.memberTRFTotal(m.id), roles = R.rolesOf(m.id);
@@ -227,15 +241,40 @@
         <p><b>${E(m.classification || '')}</b><br><span class="muted">${E([m.profession, m.employer].filter(Boolean).join(', '))}</span></p>
         <p>${m.phone ? `<i class="fa-solid fa-phone"></i> ${E(m.phone)}<br>` : ''}${m.email ? `<i class="fa-solid fa-envelope"></i> ${E(m.email)}` : ''}</p>
         ${wa ? `<a class="btn sm" target="_blank" rel="noopener" href="${wa}"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}
-        <p class="muted small">Joined ${R.fmtDate(m.joinDate) || '—'}${m.riId ? '<br>RI ID ' + E(m.riId) : ''}${m.dob ? '<br>Birthday ' + R.fmtShort(m.dob) : ''}${m.proposerId ? '<br>Proposed by ' + E(R.memberName(m.proposerId)) : ''}</p></div>
+        <p class="muted small">Joined ${R.fmtDate(m.joinDate) || '—'}${m.riId ? '<br>RI ID ' + E(m.riId) : ''}${m.dob ? '<br>Birthday ' + R.fmtShort(m.dob) : ''}${m.proposerId ? '<br>Proposed by ' + E(R.memberName(m.proposerId)) : ''}${m.nationalId ? '<br>ID no. ' + E(R.can('delete') ? m.nationalId : m.nationalId.replace(/.(?=.{3})/g, '•')) : ''}</p>
+        <p class="small">${m.consentDate ? `<span class="badge b-green"><i class="fa-solid fa-user-shield"></i> Consent ${R.fmtDate(m.consentDate)}</span>` : m.erasedAt ? '<span class="badge b-grey">Personal data erased</span>' : '<span class="badge b-orange"><i class="fa-solid fa-triangle-exclamation"></i> No consent recorded</span>'}</p></div>
       <div class="p-main"><div class="kpis small">${R.kpi('clipboard-check', 'Attendance ' + y, at.pct + '%', `${at.att} of ${at.held}`, 'cranberry')}${R.kpi('coins', 'Dues balance', R.money(du.balance), `Paid ${R.money(du.paid)} of ${R.money(du.billed)}`, du.balance > 0 ? 'orange' : 'grass')}${R.kpi('hand-holding-heart', 'Foundation total', R.usd(trf), m.phf || 'Not yet PHF', 'gold')}</div>
         <p><b>Paul Harris progress:</b> ${R.usd(trf % 1000)} of US$1,000 towards the next recognition (${R.usd(nextPHF)} total) ${R.progress(trf % 1000, 1000)}</p>
         <p><b>Roles ${y}:</b> ${roles.length ? roles.map(r => R.badge(r, 'gold')).join(' ') : '<span class="muted">none</span>'}</p>
         <h4>Recent payments</h4>${R.table({ rows: pays, empty: 'No payments recorded.', cols: [{ label: 'Date', f: t => R.fmtDate(t.date) }, { label: 'For', f: t => E((R.get('categories', t.categoryId) || {}).name || t.description) }, { label: 'Method', k: 'method' }, { label: 'Amount', num: 1, f: t => R.money(t.amount) }] })}
         <h4>Foundation gifts</h4>${R.table({ rows: gifts, empty: 'No Foundation gifts recorded.', cols: [{ label: 'Date', f: c => R.fmtDate(c.date) }, { label: 'Fund', k: 'fund' }, { label: 'USD', num: 1, f: c => R.usd(c.amountUSD) }] })}
         ${m.skills ? `<h4>Skills &amp; interests</h4><p>${E(m.skills)}</p>` : ''}${m.notes ? `<h4>Notes</h4><p>${E(m.notes)}</p>` : ''}</div></div>`,
-      actions: [{ label: '<i class="fa-solid fa-file-invoice"></i> Statement', onClick: () => { R.act.memberStatement({ id: m.id }); return false; } }, ...(R.can('write') ? [{ label: '<i class="fa-solid fa-pen"></i> Edit', cls: 'primary', onClick: () => { setTimeout(() => R.act.memberForm({ id: m.id }), 10); } }] : [])]
+      actions: [...(R.can('delete') ? [{ label: '<i class="fa-solid fa-user-slash"></i> Erase data', cls: 'danger', onClick: () => { setTimeout(() => R.act.memberErase({ id: m.id }), 10); } }] : []), ...(R.can('write') ? [{ label: '<i class="fa-solid fa-file-export"></i> Data report', onClick: () => { R.act.memberExport({ id: m.id }); return false; } }] : []), { label: '<i class="fa-solid fa-file-invoice"></i> Statement', onClick: () => { R.act.memberStatement({ id: m.id }); return false; } }, ...(R.can('write') ? [{ label: '<i class="fa-solid fa-pen"></i> Edit', cls: 'primary', onClick: () => { setTimeout(() => R.act.memberForm({ id: m.id }), 10); } }] : [])]
     });
+  };
+  /* ---------- data-protection: subject access report and erasure ---------- */
+  R.act.memberExport = d => {
+    const m = R.get('members', d.id), name = m.firstName + ' ' + m.lastName;
+    const pays = (R.state.transactions || []).filter(t => t.memberId === m.id), gifts = (R.state.contributions || []).filter(g => g.memberId === m.id), inv = (R.state.invoices || []).filter(i => i.memberId === m.id);
+    const meets = R.all('meetings').filter(x => (x.attendees || []).includes(m.id)).length, roles = R.all('appointments').filter(a => a.memberId === m.id).map(a => `${(R.get('positions', a.positionId) || {}).title} (${a.year})`);
+    const skip = ['id', 'clubId', 'history', 'updatedAt', 'createdAt', 'updatedBy', 'sample'];
+    const rows = Object.entries(m).filter(([k, v]) => !skip.includes(k) && v !== '' && v != null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<tr><th>${E(k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()))}</th><td>${E(Array.isArray(v) ? v.join(', ') : k.endsWith('Id') && R.memberName(v) ? R.memberName(v) : v)}</td></tr>`).join('');
+    R.printDoc('Personal data held — ' + name, `<p>Prepared on ${R.fmtDate(R.today())} in response to a request under the Data Protection and Privacy Act, 2019.</p><h3>Personal details</h3><table class="kv">${rows}</table>
+      <h3>Club activity</h3><table class="kv"><tr><th>Meetings attended (recorded)</th><td>${meets}</td></tr><tr><th>Leadership roles</th><td>${E(roles.join('; ') || '—')}</td></tr><tr><th>Charges billed</th><td>${inv.length} (${R.money(R.sum(inv, i => i.amount))})</td></tr><tr><th>Payments recorded</th><td>${pays.length} (${R.money(R.sum(pays.filter(p => p.status !== 'void'), p => p.amount))})</td></tr><tr><th>Foundation gifts</th><td>${gifts.length} (${R.usd(R.sum(gifts.filter(g => g.status !== 'void'), g => g.amountUSD))})</td></tr></table>
+      <p class="muted small">Who can see this data: club officers with a role in this app, the district (summaries only) and Rotary International. To correct or erase it, contact the Club Secretary.</p>`);
+    R.download(`personal-data-${name.replace(/\W+/g, '-')}.json`, JSON.stringify({ member: m, charges: inv, payments: pays, foundationGifts: gifts, rolesHeld: roles, meetingsAttended: meets }, null, 2), 'application/json');
+    R.log('Exported personal data', name, m.clubId);
+  };
+  R.act.memberErase = d => {
+    const m = R.get('members', d.id);
+    R.openForm({ title: 'Erase personal data', col: 'members', values: m, saveLabel: 'Erase permanently', fields: [{ k: 'erasedReason', label: 'Reason / request reference', req: 1, type: 'textarea', ph: 'e.g. Written request from member dated …' }],
+      extra: `<div class="note"><b>This cannot be undone.</b> Name, phone, email, address, date of birth, ID number, emergency contacts, skills and notes for <b>${E(m.firstName + ' ' + m.lastName)}</b> will be permanently removed. Money records, attendance counts and Foundation totals stay so the books still balance, linked to “Erased member”.</div>`,
+      onSave: v => {
+        const tag = 'Erased member ' + m.id.slice(-4).toUpperCase();
+        ['otherNames', 'gender', 'dob', 'nationalId', 'phone', 'email', 'address', 'emergencyName', 'emergencyPhone', 'spouse', 'profession', 'employer', 'skills', 'notes', 'riId', 'consentScopes', 'otherClubs', 'history'].forEach(k => delete m[k]);
+        Object.assign(m, { firstName: 'Erased', lastName: 'member ' + m.id.slice(-4).toUpperCase(), classification: '—', status: ['Active', 'On leave', 'Prospect', 'Proposed'].includes(m.status) ? 'Resigned' : m.status, leftDate: m.leftDate || R.today(), erasedAt: new Date().toISOString(), erasedBy: R.user ? R.user.email : 'This device', erasedReason: v.erasedReason });
+        R.upsert('members', m, { noAudit: true }); R.log('Erased personal data', tag + ' — ' + v.erasedReason, m.clubId); R.toast('Personal data erased');
+      } });
   };
   R.act.memberCSV = () => {
     const ms = R.byClub('members'); const f = memberFields().filter(x => x.k);
@@ -261,6 +300,7 @@
       const rows = all.filter(m => status === 'all' || m.status === status).sort((a, b) => (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName));
       return `${R.head('Members', `${R.activeMembers().length} active members · register, track and manage your club’s people.`,
         `${R.W('<button class="btn primary" data-act="memberForm"><i class="fa-solid fa-user-plus"></i> Register member</button><button class="btn" data-act="memberImport"><i class="fa-solid fa-file-import"></i> Import</button>')}<button class="btn" data-act="memberCSV"><i class="fa-solid fa-file-csv"></i> Export</button>`)}
+      ${(() => { const n = all.filter(m => R.isActive(m) && !m.consentDate).length; return n ? `<div class="note"><i class="fa-solid fa-user-shield"></i> <b>${n} active member(s)</b> have no data-protection consent recorded. Share the club’s privacy notice and record consent in each profile. <a href="#/settings/privacy">Privacy notice &amp; consent form →</a></div>` : ''; })()}
       <div class="pipeline">${['Prospect', 'Proposed', 'Active', 'On leave', 'Resigned', 'Terminated', 'all'].map(s => `<a href="#/members/${s}" class="pipe ${s === status ? 'on' : ''}"><b>${s === 'all' ? all.length : counts[s] || 0}</b><span>${s === 'all' ? 'Everyone' : s}</span></a>`).join('<i class="fa-solid fa-chevron-right pipe-sep"></i>')}</div>
       ${R.filterBox('#memT', 'Search by name, classification, phone…')}
       ${R.table({ id: 'memT', rows, empty: status === 'Prospect' ? 'No prospects. Add people you are inviting to join, then move them along the pipeline.' : 'No members in this list.', cols: [
@@ -270,7 +310,7 @@
         { label: 'Joined', f: m => R.fmtDate(m.joinDate) },
         { label: 'Attendance', num: 1, f: m => R.attendance(m.id).pct + '%' },
         { label: 'Dues bal.', num: 1, f: m => { const b = R.memberDues(m.id).balance; return b > 0 ? `<span class="neg">${R.money(b)}</span>` : R.money(b); } },
-        { label: 'Status', f: m => R.statusBadge(m.status) }],
+        { label: 'Status', f: m => R.statusBadge(m.status) + (R.isActive(m) && !m.consentDate ? ' <i class="fa-solid fa-user-shield" style="color:var(--orange)" title="No data-protection consent recorded"></i>' : '') }],
         actions: m => `<button class="icon-btn" title="Profile" data-act="memberView" data-id="${m.id}"><i class="fa-solid fa-id-card"></i></button>${R.W(`<button class="icon-btn" title="Edit" data-act="memberForm" data-id="${m.id}"><i class="fa-solid fa-pen"></i></button>`)}${R.D(`<button class="icon-btn danger" title="Delete" data-act="delMember" data-id="${m.id}"><i class="fa-solid fa-trash"></i></button>`)}` })}`;
     }
   };
