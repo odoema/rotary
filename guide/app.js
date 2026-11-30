@@ -51,7 +51,7 @@
       <nav class="mainnav" id="mainnav">
         <a href="index.html" class="${here === 'home' ? 'active' : ''}">🏠 Home</a>
         ${PAGES.map(p => `<a href="${p.file}" class="${here === p.id ? 'active' : ''} ${done.includes(p.id) ? 'done' : ''}">${p.emo} ${({ mission: 'Mission', constitution: 'Rules', structure: 'Structure', leadership: 'Leaders', changes: 'Changes', foundation: 'Foundation', family: 'Family', uganda: 'Uganda', glossary: 'Glossary', quiz: 'Quiz' })[p.id] || p.title}</a>`).join('')}
-        <a href="app/" class="nav-app" title="Run your club: members, planner, finance, reports"><i class="fa-solid fa-gears"></i> Club Manager</a>
+        <a href="../" class="nav-app" title="Run your club: members, planner, finance, reports"><i class="fa-solid fa-gears"></i> Club Manager</a>
       </nav>
       <div class="navtools">
         <button class="iconbtn" id="searchBtn" title="Search (press /)">🔍</button>

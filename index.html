@@ -3,106 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Everything Rotary · History, Rules, Mission & Leadership — by Brian Odoch Emmanuel</title>
-<meta name="description" content="Everything Rotary: a fun, colourful guide to Rotary's history, constitution and bylaws, mission, leadership, structure, roles and philosophy. Authored by Brian Odoch Emmanuel.">
+<title>Rotary Club Manager · Everything Rotary</title>
+<meta name="description" content="Run your Rotary club and district: members, leadership, year planner, attendance, dues and accounting, Foundation giving, projects, documents and reports. Built for Districts 9213 & 9214, Uganda.">
 <meta name="author" content="Brian Odoch Emmanuel">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<meta name="theme-color" content="#17458F">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
 </head>
-<body data-page="home">
-<header id="site-header"></header>
+<body>
+<div id="boot" class="boot"><div class="boot-wheel"></div><p>Loading Rotary Club Manager…</p></div>
 
-<section class="hero">
-  <div class="confetti" aria-hidden="true">
-    <span style="width:18px;height:18px;background:#F7A81B;top:18%;left:6%"></span>
-    <span style="width:12px;height:12px;background:#D41367;top:70%;left:12%"></span>
-    <span style="width:22px;height:22px;background:#00A2E0;top:30%;left:48%"></span>
-    <span style="width:10px;height:10px;background:#009739;top:80%;left:40%"></span>
-    <span style="width:14px;height:14px;background:#FF7600;top:12%;left:70%"></span>
-    <span style="width:16px;height:16px;background:#901F93;top:62%;left:92%"></span>
+<div class="shell">
+  <aside class="side">
+    <a class="side-brand" href="#/dashboard"><span class="sb-logo" id="sbLogo"></span><span><b>Rotary</b><small>Club Manager</small></span></a>
+    <nav>
+      <div class="nav-h">Overview</div>
+      <a href="#/dashboard" data-mod="dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a href="#/operations" data-mod="operations"><i class="fa-solid fa-sun"></i> Daily operations</a>
+      <div class="nav-h">Club</div>
+      <a href="#/members" data-mod="members"><i class="fa-solid fa-users"></i> Members</a>
+      <a href="#/leadership" data-mod="leadership"><i class="fa-solid fa-sitemap"></i> Leadership</a>
+      <a href="#/planner" data-mod="planner"><i class="fa-solid fa-calendar-days"></i> Year planner</a>
+      <a href="#/meetings" data-mod="meetings"><i class="fa-solid fa-clipboard-check"></i> Meetings</a>
+      <a href="#/projects" data-mod="projects"><i class="fa-solid fa-diagram-project"></i> Projects</a>
+      <div class="nav-h">Money &amp; records</div>
+      <a href="#/finance" data-mod="finance"><i class="fa-solid fa-coins"></i> Finance</a>
+      <a href="#/reports" data-mod="reports"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+      <a href="#/documents" data-mod="documents"><i class="fa-solid fa-folder-open"></i> Documents</a>
+      <div class="nav-h">Network</div>
+      <a href="#/clubs" data-mod="clubs"><i class="fa-solid fa-people-roof"></i> Clubs</a>
+      <a href="#/districts" data-mod="districts"><i class="fa-solid fa-map-location-dot"></i> Districts</a>
+      <a href="#/users" data-mod="users" data-admin><i class="fa-solid fa-user-shield"></i> Users &amp; access</a>
+      <a href="#/settings" data-mod="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+      <a href="guide/" class="back"><i class="fa-solid fa-graduation-cap"></i> Everything Rotary guide</a>
+    </nav>
+    <div class="side-foot">Authored by <b>Brian Odoch Emmanuel</b></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu" data-act="toggleSide" title="Menu"><i class="fa-solid fa-bars"></i></button>
+      <label class="top-sel"><i class="fa-solid fa-people-roof"></i><select id="clubSel" title="Current club"></select></label>
+      <label class="top-sel"><i class="fa-solid fa-calendar"></i><select id="yearSel" title="Rotary year"></select></label>
+      <span id="syncState" class="sync"></span>
+      <div id="whoami" class="whoami"></div>
+    </header>
+    <main id="view" class="view"></main>
   </div>
-  <div class="wrap grid">
-    <div>
-      <span class="kicker" style="background:#F7A81B;color:#0C2D63;font-weight:800;padding:5px 14px;border-radius:999px;font-size:.8rem;letter-spacing:1.5px">THE COMPLETE LEARNING GUIDE</span>
-      <h1>Everything <span>Rotary</span></h1>
-      <p class="tag">The history, the bylaws, rules &amp; constitution, the mission, the changes, international and local leadership, the structure, roles &amp; responsibilities and the philosophy — explained in a fun, easy way. 🛞</p>
-      <div class="author">✍️ Authored by <b>Brian Odoch Emmanuel</b></div>
-      <div class="ctas">
-        <a class="btn btn-gold" href="history.html">Start Lesson 1 →</a>
-        <button class="btn btn-ghost" data-open-search>🔍 Search the guide</button>
-        <a class="btn btn-ghost" href="quiz.html">🧠 Take the quiz</a>
-      </div>
-    </div>
-    <div><div class="bigwheel" data-wheel="#F7A81B" data-hole="#17458F" title="Hover to make the wheel spin faster!"></div></div>
-  </div>
-</section>
-
-<div class="wrap">
-  <div class="stats">
-    <div class="stat"><b>1905</b><span>Founded in Chicago, 23 February</span></div>
-    <div class="stat"><b>1.2M+</b><span>Rotary members worldwide</span></div>
-    <div class="stat"><b>46,000+</b><span>Rotary clubs</span></div>
-    <div class="stat"><b>200+</b><span>Countries &amp; geographical areas</span></div>
-    <div class="stat"><b>99.9%</b><span>Drop in polio cases since 1988</span></div>
-  </div>
-
-  <div class="progress-card">
-    <div class="ring" id="ring"><b>0%</b></div>
-    <div><h3 style="margin:0 0 4px">Your learning journey</h3><p id="ringText" style="margin:0">Start with Lesson 1.</p></div>
-  </div>
-
-  <h2 class="section-title">12 lessons. One wheel. Everything Rotary.</h2>
-  <p class="section-sub">Each lesson is a colour-coded “cog” of the wheel. Click any tile to begin — tap the flip cards, open the accordions, filter the timelines and mark each lesson complete as you go.</p>
-  <div class="tiles" id="tiles"></div>
-
-  <h2 class="section-title">Rotary in 60 seconds ⏱️</h2>
-  <p class="section-sub">Tap each card to flip it.</p>
-  <div class="flips">
-    <div class="flip c-royal"><div class="in"><div class="f"><div class="emo">❓</div><h3>What is Rotary?</h3><small>tap to flip</small></div><div class="b">A global network of neighbours, friends, leaders and problem-solvers who come together in clubs to <b>create lasting change</b> — in communities across the globe, in their own communities, and in themselves.</div></div></div>
-    <div class="flip c-cranberry"><div class="in"><div class="f"><div class="emo">🧑‍💼</div><h3>Who started it?</h3><small>tap to flip</small></div><div class="b"><b>Paul P. Harris</b>, a Chicago lawyer, with three friends — Gustavus Loehr, Silvester Schiele and Hiram Shorey — on <b>23 February 1905</b>.</div></div></div>
-    <div class="flip c-gold"><div class="in"><div class="f"><div class="emo">🏅</div><h3>The motto?</h3><small>tap to flip</small></div><div class="b"><b>“Service Above Self”</b> is the principal motto. The second is <b>“One profits most who serves best.”</b></div></div></div>
-    <div class="flip c-grass"><div class="in"><div class="f"><div class="emo">🩺</div><h3>Biggest project?</h3><small>tap to flip</small></div><div class="b">Eradicating <b>polio</b>. Since launching PolioPlus in 1985 Rotary and its partners have helped vaccinate more than 3 billion children in 122 countries.</div></div></div>
-    <div class="flip c-violet"><div class="in"><div class="f"><div class="emo">🛞</div><h3>Why a wheel?</h3><small>tap to flip</small></div><div class="b">The wheel symbolises civilisation and movement. Its 24 cogs, 6 spokes and keyway show Rotarians working together; the keyway signals an active, “working” wheel.</div></div></div>
-    <div class="flip c-sky"><div class="in"><div class="f"><div class="emo">🇺🇬</div><h3>Rotary in Uganda?</h3><small>tap to flip</small></div><div class="b">Present since the late 1950s, Uganda today has two Rotary districts — <b>9213</b> and <b>9214</b> — and hosts Africa’s first <b>Rotary Peace Center</b> at Makerere University.</div></div></div>
-  </div>
-
-  <div class="app-promo">
-    <div>
-      <span class="kicker" style="background:#F7A81B;color:#0C2D63;font-weight:800;padding:5px 14px;border-radius:999px;font-size:.8rem;letter-spacing:1.5px">NEW · FOR CLUBS &amp; DISTRICTS</span>
-      <h2>Rotary Club Manager</h2>
-      <p>Put what you learn into practice. A complete system to run your club and district — built around the Rotary year for Districts <b>9213</b> and <b>9214</b> in Uganda, and ready for clubs anywhere in the world.</p>
-      <a class="btn btn-gold" href="app/">Open the Club Manager →</a>
-    </div>
-    <ul>
-      <li><i class="fa-solid fa-calendar-days"></i> Year planner &amp; Rotary cycle</li>
-      <li><i class="fa-solid fa-users"></i> Member registration</li>
-      <li><i class="fa-solid fa-sitemap"></i> Custom organograms</li>
-      <li><i class="fa-solid fa-clipboard-check"></i> Meetings &amp; attendance</li>
-      <li><i class="fa-solid fa-coins"></i> Dues, accounting &amp; receipts</li>
-      <li><i class="fa-solid fa-hand-holding-heart"></i> Foundation giving</li>
-      <li><i class="fa-solid fa-folder-open"></i> Document management</li>
-      <li><i class="fa-solid fa-chart-pie"></i> Reports for the district</li>
-    </ul>
-  </div>
-
-  <h2 class="section-title">Rotary in pictures 📸</h2>
-  <p class="section-sub">From a Chicago office in 1905 to a welcome dance in Kajjansi.</p>
-  <div class="grid3">
-    <figure class="photo portrait"><img data-c="Paul Harris.jpg" data-w="500" alt="Paul P. Harris, founder of Rotary"><figcaption><b>Paul P. Harris</b>, founder of Rotary. <a href="founders.html">Meet the founders →</a></figcaption></figure>
-    <figure class="photo"><img data-c="Polio Vaccination - Nigeria (16869996070).jpg" data-w="600" alt="Child receiving polio vaccine"><figcaption><b>End Polio Now</b> — Rotary’s top priority. <a href="foundation.html#polio">Learn more →</a></figcaption></figure>
-    <figure class="photo"><img data-c="Bakisimba dance by women welcoming the Rotary International President in Kajjansi.jpg" data-w="600" alt="Bakisimba dance welcoming the RI President in Kajjansi"><figcaption><b>Rotary in Uganda</b> — a Bakisimba welcome for the RI President. <a href="uganda.html">Explore →</a></figcaption></figure>
-  </div>
-
-  <h2 class="section-title">How to use this guide</h2>
-  <div class="grid3">
-    <div class="card c-azure"><h3>🧭 Navigate</h3><p>Use the colourful menu at the top, the “On this page” list on the left of every lesson, or the Previous/Next buttons at the bottom.</p></div>
-    <div class="card c-cranberry"><h3>🔍 Search</h3><p>Press <b>/</b> on your keyboard (or the 🔍 button) to search any topic — “Four-Way Test”, “governor”, “Makerere”…</p></div>
-    <div class="card c-grass"><h3>✅ Track</h3><p>Mark each lesson complete. Your progress ring above fills up and ticks appear in the menu. Finish with the quiz!</p></div>
-  </div>
-
-  <div class="quote">“Whatever Rotary may mean to us, to the world it will be known by the results it achieves.”<cite>— Paul P. Harris, founder of Rotary</cite></div>
 </div>
 
-<footer id="site-footer"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/m-people.js"></script>
+<script src="js/m-ops.js"></script>
+<script src="js/m-money.js"></script>
+<script src="js/m-admin.js"></script>
+<script>
+  document.getElementById('sbLogo').innerHTML = RCM.wheel('#F7A81B', '#0C2D63');
+  document.querySelector('.boot-wheel').innerHTML = RCM.wheel('#F7A81B', '#fff');
+  RCM.boot().catch(e => { console.error(e); RCM.toast('Start-up problem: ' + e.message, 'err'); RCM.mode = 'local'; RCM.state = RCM.loadLocal(); RCM.start(); })
+    .finally(() => document.getElementById('boot').remove());
+</script>
 </body>
 </html>

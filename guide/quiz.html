@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Yourself Quiz · Everything Rotary</title>
+<meta name="author" content="Brian Odoch Emmanuel">
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head>
+<body data-page="quiz">
+<header id="site-header"></header>
+<section class="page-hero c-violet"><div class="wrap">
+  <span class="kicker">Lesson 12 · Quiz</span>
+  <h1>🧠 Test Yourself!</h1>
+  <p class="lead">20 questions drawn from all eleven lessons. Each answer comes with a quick explanation. Can you earn the Gold Wheel? 🏆</p>
+</div></section>
+
+<div class="wrap" style="padding:40px 22px">
+<main class="content quiz" id="quiz"><h2 id="quiz-h" style="text-align:center">Ready? Let’s roll! 🛞</h2><div id="qa"></div></main>
+</div>
+<footer id="site-footer"></footer>
+<script>
+const Q=[
+ ['On what date was Rotary founded?',['23 February 1905','1 July 1910','24 October 1905','19 April 1868'],0,'The first meeting was held on 23 February 1905 in Chicago.','history.html'],
+ ['Who founded Rotary?',['Arch Klumph','Paul P. Harris','Herbert Taylor','Chesley Perry'],1,'Paul Harris, a Chicago lawyer, founded Rotary with three friends.','founders.html'],
+ ['Why is it called “Rotary”?',['Because of the wheel logo','Meetings rotated between members’ offices','After a street in Chicago','Because members rotate jobs'],1,'Early meetings rotated among members’ places of business.','history.html#name'],
+ ['What was Gustavus Loehr’s profession?',['Coal dealer','Merchant tailor','Mining engineer','Printer'],2,'Loehr was a mining engineer; the first meeting was in his office, Room 711.','founders.html#founding-four'],
+ ['How many cogs does the Rotary wheel have?',['12','24','6','30'],1,'24 cogs, 6 spokes and a keyway.','history.html#wheel'],
+ ['What is Rotary’s principal motto?',['One profits most who serves best','Service Above Self','Create Lasting Impact','Unite for Good'],1,'“Service Above Self” is the principal motto.','mission.html#mottos'],
+ ['Which is the second question of the Four-Way Test?',['Is it the truth?','Is it fair to all concerned?','Will it be beneficial to all concerned?','Is it legal?'],1,'Truth → Fair → Goodwill & better friendships → Beneficial.','mission.html#four-way-test'],
+ ['Who wrote the Four-Way Test?',['Paul Harris','Herbert J. Taylor','Arch Klumph','Homer Wood'],1,'Herbert J. Taylor wrote it in 1932.','mission.html#four-way-test'],
+ ['Which is the newest (5th) Avenue of Service?',['Club Service','International Service','Youth Service','Vocational Service'],2,'Youth Service was added in 2010.','mission.html#avenues'],
+ ['Which document is supreme in Rotary?',['Club Bylaws','RI Constitution','Manual of Procedure','Standard Club Constitution'],1,'The RI Constitution sits at the top of the pyramid.','constitution.html#documents'],
+ ['How often does the Council on Legislation meet?',['Every year','Every two years','Every three years','Every five years'],2,'Every three years — e.g. 2019, 2022, 2025.','constitution.html#council'],
+ ['When does the Rotary year begin?',['1 January','23 February','1 July','1 October'],2,'The Rotary year runs 1 July – 30 June.','structure.html#the-year'],
+ ['Who leads a Rotary district?',['RI Director','District Governor','Club President','Trustee Chair'],1,'The District Governor, an officer of RI, serves one year.','structure.html#district-roles'],
+ ['Who is RI President for 2026–27?',['Jennifer E. Jones','Olayinka Hakeem Babalola','Stephanie A. Urchick','Mario César Martins de Camargo'],1,'Olayinka Hakeem Babalola of Nigeria; theme “Create Lasting Impact”.','leadership.html#current'],
+ ['Who was the first woman RI President?',['Sylvia Whitlock','Stephanie Urchick','Jennifer E. Jones','Jean Harris'],2,'Jennifer E. Jones of Canada, 2022–23.','changes.html#women'],
+ ['In which year did the Council on Legislation open membership to women worldwide?',['1976','1987','1989','2005'],2,'1989, following the 1987 US Supreme Court Duarte ruling.','changes.html#women'],
+ ['What is the newest (7th) Area of Focus?',['Supporting the environment','Basic education','Peacebuilding','Water & sanitation'],0,'Supporting the environment was added in 2020/21.','foundation.html#areas-of-focus'],
+ ['How much gift earns a Paul Harris Fellow recognition?',['US$100','US$500','US$1,000','US$10,000'],2,'US$1,000 to the Foundation.','foundation.html#recognition'],
+ ['Where is Africa’s first Rotary Peace Center?',['University of Nairobi','Makerere University, Kampala','University of Cape Town','University of Lagos'],1,'The Otto and Fran Walter Rotary Peace Center at Makerere University.','uganda.html#peace-center'],
+ ['Which two Rotary districts serve Uganda today?',['9200 & 9211','9212 & 9220','9213 & 9214','9350 & 9400'],2,'Districts 9213 and 9214, formed in 2021 from District 9211.','uganda.html#districts']
+];
+let i=0,score=0,order=[];
+const qa=document.getElementById('qa'),h=document.getElementById('quiz-h');
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function start(){i=0;score=0;order=shuffle([...Q.keys()]);h.textContent='Ready? Let’s roll! 🛞';show()}
+function show(){
+  const q=Q[order[i]];
+  qa.innerHTML=`<div class="qcard"><div class="qmeta"><span>Question ${i+1} of ${Q.length}</span><span>Score: ${score}</span></div>
+  <div class="qbar"><i style="width:${i/Q.length*100}%"></i></div><h3>${q[0]}</h3>
+  <div class="qopts">${q[1].map((o,k)=>`<button data-k="${k}">${String.fromCharCode(65+k)}. ${o}</button>`).join('')}</div>
+  <div class="qexp" id="qexp"></div></div>`;
+  qa.querySelectorAll('.qopts button').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+}
+function answer(k){
+  const q=Q[order[i]],bs=qa.querySelectorAll('.qopts button');
+  bs.forEach(b=>b.disabled=true);bs[q[2]].classList.add('right');
+  if(k===q[2])score++;else bs[k].classList.add('wrong');
+  const e=document.getElementById('qexp');e.style.display='block';
+  e.innerHTML=`${k===q[2]?'✅ <b>Correct!</b>':'❌ <b>Not quite.</b>'} ${q[3]} <a href="${q[4]}">Review this →</a><div style="margin-top:12px"><button class="btn btn-royal" id="nx">${i<Q.length-1?'Next question →':'See my result 🏆'}</button></div>`;
+  document.getElementById('nx').onclick=()=>{i++;i<Q.length?show():finish()};
+}
+function finish(){
+  const p=Math.round(score/Q.length*100);
+  const [medal,msg]=p===100?['🏆','Gold Wheel! You truly know Everything Rotary.']:p>=80?['🥇','Excellent — a true Rotarian scholar!']:p>=60?['🥈','Good work! Review a few lessons and try again.']:['🥉','Keep rolling! Revisit the lessons and have another go.'];
+  h.textContent='Your result';
+  qa.innerHTML=`<div class="qcard result"><div style="font-size:4rem">${medal}</div><div class="score">${score}/${Q.length}</div><p style="font-size:1.2rem">${p}% — ${msg}</p><button class="btn btn-gold" id="again">Try again 🔁</button> <a class="btn btn-royal" href="index.html">Back to home</a></div>`;
+  document.getElementById('again').onclick=start;
+  if(p>=60&&window.rotarySay)setTimeout(()=>rotarySay(medal+' You scored '+p+'%!'),300);
+}
+start();
+</script>
+</body></html>

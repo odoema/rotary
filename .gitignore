@@ -1,0 +1,4 @@
+# private files — never publish
+namecheap-order-*.pdf
+*receipt*.pdf
+*.receipt.pdf
