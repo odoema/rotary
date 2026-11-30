@@ -27,6 +27,7 @@ h3{font-size:1.25rem;font-weight:800}
 p{margin:0 0 1em}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
 .gold{color:var(--gold)}
+img.flag{display:inline-block;height:.8em;width:auto;vertical-align:-.06em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.18)}
 
 /* ---------- reading progress ---------- */
 #readbar{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--gold),var(--cranberry),var(--sky));z-index:1000;transition:width .1s}

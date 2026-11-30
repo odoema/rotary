@@ -278,5 +278,23 @@
     if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); openS(); }
   });
   const sb = document.getElementById('searchBtn'); if (sb) sb.onclick = openS;
+
+  /* ---------- Uganda flag: Windows can't draw flag emoji, so swap in a real image ---------- */
+  const UG = '\u{1F1FA}\u{1F1EC}';
+  const FLAG_SRC = 'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Uganda.svg?width=120';
+  function flagify(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const hits = []; while (w.nextNode()) if (w.currentNode.nodeValue.includes(UG)) hits.push(w.currentNode);
+    hits.forEach(t => {
+      const frag = document.createDocumentFragment();
+      t.nodeValue.split(UG).forEach((part, i) => {
+        if (i) { const img = document.createElement('img'); img.className = 'flag'; img.alt = 'Uganda flag'; img.referrerPolicy = 'no-referrer'; img.src = FLAG_SRC; frag.append(img); }
+        if (part) frag.append(part);
+      });
+      t.replaceWith(frag);
+    });
+  }
+  flagify(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) flagify(n); else if (n.nodeType === 3 && n.nodeValue.includes(UG)) flagify(n.parentNode); }))).observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll('[data-open-search]').forEach(b => b.onclick = openS);
 })();
