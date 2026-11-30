@@ -37,7 +37,8 @@
         d.setDate(d.getDate() + 1); if (i === 34 && d.getMonth() !== mm - 1) break;
       }
       return top + `<div class="cal-head"><a class="btn sm" href="#/planner/month/${prev}"><i class="fa-solid fa-chevron-left"></i></a><h2>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><a class="btn sm" href="#/planner/month/${next}"><i class="fa-solid fa-chevron-right"></i></a>${theme ? `<span class="theme-pill"><i class="fa-solid fa-star"></i> ${E(theme.title.replace('Theme month: ', ''))}</span>` : ''}</div>
-        <div class="cal"><div class="cal-dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal-grid">${cells}</div></div>`;
+        <div class="cal"><div class="cal-dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal-grid">${cells}</div></div>
+        <div class="card cal-list"><h3>This month</h3>${(() => { const l = evs.filter(e => e.cat !== 'theme' && e.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date)); return l.length ? `<ul class="agenda">${l.map(e => `<li class="clickable" data-act="eventForm" data-id="${e.id}"><span class="dot" style="background:${catOf(e)[1]}"></span><b>${R.fmtShort(e.date)}</b> ${e.time ? E(e.time) + ' · ' : ''}${E(e.title)}</li>`).join('')}</ul>` : '<p class="muted">No events this month.</p>'; })()}</div>`;
     }
   };
   R.act.toggleCat = (d, el, e) => { e.stopPropagation(); const h = hidden(); h.has(d.k) ? h.delete(d.k) : h.add(d.k); R.prefs.hideCats = [...h]; R.savePrefs(); R.render(); };

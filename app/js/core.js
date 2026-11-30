@@ -248,8 +248,9 @@
   });
 
   /* table: cols = [{k,label,f:(row)=>html,cls,num}] */
-  R.table = ({ rows, cols, actions, empty = 'Nothing here yet.', id, foot }) => rows.length ? `<div class="tbl-wrap"><table ${id ? `id="${id}"` : ''}><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.label}</th>`).join('')}${actions ? '<th></th>' : ''}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c.num ? 'num' : ''} ${c.cls || ''}">${c.f ? c.f(r) : R.esc(r[c.k])}</td>`).join('')}${actions ? `<td class="acts">${actions(r)}</td>` : ''}</tr>`).join('')}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table></div>`
+  const lbl = s => R.esc(String(s).replace(/<[^>]+>/g, '').trim());
+  R.table = ({ rows, cols, actions, empty = 'Nothing here yet.', id, foot }) => rows.length ? `<div class="tbl-wrap"><table class="rt" ${id ? `id="${id}"` : ''}><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.label}</th>`).join('')}${actions ? '<th></th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map((c, i) => `<td data-label="${lbl(c.label)}" class="${c.num ? 'num' : ''} ${i === 0 ? 'first' : ''} ${c.cls || ''}"><span class="cv">${c.f ? c.f(r) : R.esc(r[c.k] ?? '')}</span></td>`).join('')}${actions ? `<td class="acts">${actions(r)}</td>` : ''}</tr>`).join('')}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table></div>`
     : `<div class="empty"><i class="fa-regular fa-folder-open"></i><p>${empty}</p></div>`;
   R.filterBox = (target, ph = 'Search…') => `<div class="searchbar"><i class="fa-solid fa-magnifying-glass"></i><input class="tbl-filter" data-target="${target}" placeholder="${ph}"></div>`;
   R.kpi = (icon, label, value, sub = '', color = 'royal', href = '') => `<${href ? `a href="${href}"` : 'div'} class="kpi k-${color}"><div class="k-ico"><i class="fa-solid fa-${icon}"></i></div><div><div class="k-val">${value}</div><div class="k-lbl">${label}</div>${sub ? `<div class="k-sub">${sub}</div>` : ''}</div></${href ? 'a' : 'div'}>`;
@@ -302,7 +303,7 @@
       const clubs = R.state.clubs.slice().sort((a, b) => a.name.localeCompare(b.name));
       sel.innerHTML = clubs.length ? ds.map(d => { const cs = clubs.filter(c => c.districtId === d.id); return cs.length ? `<optgroup label="District ${R.esc(d.number)}">${cs.map(c => `<option value="${c.id}" ${c.id === R.cid() ? 'selected' : ''}>${R.esc(c.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + clubs.filter(c => !R.get('districts', c.districtId)).map(c => `<option value="${c.id}" ${c.id === R.cid() ? 'selected' : ''}>${R.esc(c.name)}</option>`).join('') : '<option>No clubs yet</option>';
     }
-    if (ysel) ysel.innerHTML = R.ryList().map(y => `<option ${y === R.year() ? 'selected' : ''} value="${y}">Rotary year ${y}</option>`).join('');
+    if (ysel) ysel.innerHTML = R.ryList().map(y => `<option ${y === R.year() ? 'selected' : ''} value="${y}">${innerWidth < 820 ? '' : 'Rotary year '}${y}</option>`).join('');
     const who = document.getElementById('whoami');
     if (who) who.innerHTML = R.mode === 'cloud' && R.user ? `<span class="avatar sm">${R.initials(R.roleRow && R.roleRow.full_name || R.user.email)}</span><span class="who-t"><b>${R.esc(R.roleRow && R.roleRow.full_name || R.user.email)}</b><small>${R.esc(R.ROLES[R.role] || R.role)}</small></span>` : `<span class="avatar sm"><i class="fa-solid fa-laptop"></i></span><span class="who-t"><b>Local mode</b><small>Data on this device</small></span>`;
     document.querySelectorAll('.side a[data-admin]').forEach(a => a.style.display = R.can('admin') ? '' : 'none');
@@ -418,5 +419,7 @@
   R.act.recheck = () => R.afterLogin(R.user);
   R.act.signOut = async () => { if (R.sb) await R.sb.auth.signOut(); localStorage.removeItem(CACHE); location.hash = ''; location.reload(); };
   R.act.useLocal = () => { R.confirm('Switch to offline mode on this device? Cloud data will not be shown until you reconnect in Settings.', () => { R.clearCfg(); writeJSON(CFG, { url: '', key: '', off: true }); location.reload(); }, 'Use offline'); };
-  R.act.toggleSide = () => document.body.classList.toggle('side-open');
+  R.act.toggleSide = (d, el, e) => { e.stopPropagation(); document.body.classList.toggle('side-open'); };
+  // tap outside the sliding menu (phones) closes it
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && !e.target.closest('.side') && !e.target.closest('.menu')) document.body.classList.remove('side-open'); });
 })();
