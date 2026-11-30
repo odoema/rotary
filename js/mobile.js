@@ -72,7 +72,7 @@
     const tabs = ['dashboard', 'members', 'meetings', 'finance'];
     document.querySelectorAll('.bnav [data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === mod || (a.dataset.tab === 'more' && !tabs.includes(mod))));
     const fab = document.getElementById('fab'), f = FAB[mod];
-    const show = f && R.can('write') && R.club() && !(R.demo && R.shot && false);
+    const show = f && R.can('write') && R.club();
     if (fab) { fab.classList.toggle('hide', !show); if (show) { fab.querySelector('i').className = 'fa-solid fa-' + f.icon; document.getElementById('fabLabel').textContent = f.label; } }
     const v = document.getElementById('view'); if (v) v.dataset.mod = mod; if (v && R.isMobile()) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   }
